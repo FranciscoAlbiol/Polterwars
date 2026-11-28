@@ -13,6 +13,8 @@ public class GridManager : MonoBehaviour
     private Dictionary<Vector2, Tile> tiles;
 
     public List<Refineria> refinerias;
+    public List<Fabrica> fabricas = new List<Fabrica>();
+
     [SerializeField] private GameObject refineria_prefab;
     
 
@@ -74,6 +76,28 @@ public class GridManager : MonoBehaviour
 
         Tile casilla_ocupada = tiles[posicion_v2];
         casilla_ocupada.taken = true;
+    }
+
+    public void Liberar_Posicion(Vector2Int posicion)
+    {
+        Vector2 posicion_v2 = posicion;
+
+        Tile casilla = GetTile(posicion_v2);
+
+        if (casilla == null)
+            return;
+
+        casilla.taken = false;
+    }
+
+    public bool CasillaDisponible(Vector2Int posicion)
+    {
+        Tile tile = GetTile(posicion);
+
+        if (tile == null)
+            return false;
+
+        return !tile.taken;
     }
 
     public Tile GetTile(Vector2 pos) {

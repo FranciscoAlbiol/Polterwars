@@ -1,6 +1,7 @@
 using UnityEngine;
 using System;
 using System.Collections.Generic;
+using UnityEngine.EventSystems;
 
 public class Tile : MonoBehaviour
 {
@@ -54,6 +55,7 @@ public class Tile : MonoBehaviour
         //print("Tipo de terreno: " + terrainType);
         TerrainData data = database[terrainType];
         renderer.color = isOffset ? data.color_offset : data.color_normal;
+        renderer.sortingOrder = -1;
     }
 
     void OnMouseEnter()
@@ -80,6 +82,9 @@ public class Tile : MonoBehaviour
 
     private void OnMouseDown()
     {
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            return;
+
         AlHacerClick?.Invoke(this);
     }
 
