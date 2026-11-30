@@ -11,37 +11,37 @@ public class PruebaAStar : MonoBehaviour
 
     private GridDatos gridDatos;
 
-    void Start()
-    {
-        gridDatos = new GridDatos(gridManager);
+    //void Start()
+    //{
+    //    gridDatos = new GridDatos(gridManager);
 
-        List<Vector2Int> camino = AStar.CalcularCamino(
-            gridDatos,
-            posicionInicial,
-            posicionDestino,
-            unidad
-        );
+    //    List<Vector2Int> camino = AStar.CalcularCamino(
+    //        gridDatos,
+    //        posicionInicial,
+    //        posicionDestino,
+    //        unidad
+    //    );
 
-        if (camino.Count > 0)
-        {
-            Debug.Log("Camino encontrado:");
+    //    if (camino.Count > 0)
+    //    {
+    //        Debug.Log("Camino encontrado:");
 
-            foreach (Vector2Int casilla in camino)
-            {
-                Debug.Log("Casilla: " + casilla);
+    //        foreach (Vector2Int casilla in camino)
+    //        {
+    //            Debug.Log("Casilla: " + casilla);
 
-                Tile tile = gridManager.GetTile(casilla);
+    //            Tile tile = gridManager.GetTile(casilla);
 
-                if (tile != null)
-                {
-                    tile.SetHighlightColor(Color.blue);
-                    tile.SetHighlight(true);
-                }
-            }
-        }
-        else
-        {
-            Debug.Log("No se ha encontrado ningun camino.");
-        }
-    }
+    //            if (tile != null)
+    //            {
+    //                tile.SetHighlightColor(Color.blue);
+    //                tile.SetHighlight(true);
+    //            }
+    //        }
+    //    }
+    //    else
+    //    {
+    //        Debug.Log("No se ha encontrado ningun camino.");
+    //    }
+    //}
 }
