@@ -314,4 +314,9 @@ public class ControladorMovimiento : MonoBehaviour
             Debug.Log("No se puede construir: comprueba los materiales y la casilla.");
         }
     }
+
+    public Tile ObtenerTile(Vector2Int posicion)
+    {
+        return gridManager.GetTile(posicion);
+    }
 }

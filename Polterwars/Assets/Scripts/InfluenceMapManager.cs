@@ -100,7 +100,12 @@ public class InfluenceMapManager : MonoBehaviour
         return playerInfluence[tile] - aiInfluence[tile]; //De momento lo resta y puede salir negativo
     }
 
-   private void VisualizarMapa()
+    public float GetPlayerInfluence(Tile tile)
+    {
+        return playerInfluence[tile];
+    }
+
+    private void VisualizarMapa()
     {
         foreach (Tile tile in gridManager.GetAllTiles())
         {
