@@ -144,7 +144,19 @@ public class Unidad : MonoBehaviour
         vida_actual -= vida;
         if(vida_actual <= 0){
             GameManager.gameManager.remove_from_player_list(this);
+
+            // Obtener el gestor antes de destruir la unidad
+            InfluenceMapManager influenceMap =
+                FindObjectOfType<InfluenceMapManager>();
+
+            // Destruir la unidad
             Destroy(gameObject);
+
+            // Pedir al gestor que actualice el mapa
+            if (influenceMap != null)
+            {
+                influenceMap.ActualizarMapaTrasEliminarUnidad();
+            }
         }
     }
 }

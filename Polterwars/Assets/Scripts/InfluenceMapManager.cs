@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using System.Collections.Generic;
+using System.Collections;
 
 public class InfluenceMapManager : MonoBehaviour
 {
@@ -8,14 +9,20 @@ public class InfluenceMapManager : MonoBehaviour
 
     private const int MAX_INFLUENCE_DISTANCE = 4;
 
+    // Mapas de influencia de seguridad
     private Dictionary<Tile, float> playerInfluence;
     private Dictionary<Tile, float> aiInfluence;
 
+    // Mapas de influencia de visibilidad
+    private Dictionary<Tile, float> playerVisibility;
+    private Dictionary<Tile, float> aiVisibility;
+
     private List<Unidad> units;
+    private float minSecurity;
+    private float maxSecurity;
 
     private void Start()
     {
-       
     }
 
     public void RecalculateInfluenceMap()
@@ -46,12 +53,11 @@ public class InfluenceMapManager : MonoBehaviour
             ApplyUnitInfluence(unit, tiles);
         }
 
+        CalculateSecurityLimits();
         VisualizarMapa();
     }
 
-    private void ApplyUnitInfluence(
-        Unidad unit,
-        List<Tile> tiles)
+    private void ApplyUnitInfluence(Unidad unit, List<Tile> tiles)
     {
         Vector2Int unitPosition = unit.Posicion;
 
@@ -95,9 +101,46 @@ public class InfluenceMapManager : MonoBehaviour
         }
     }
 
+    private void CalculateSecurityLimits()
+    {
+        minSecurity = float.MaxValue;
+        maxSecurity = 0f;
+
+        foreach (Tile tile in gridManager.GetAllTiles())
+        {
+            float security = Mathf.Abs(
+                playerInfluence[tile] - aiInfluence[tile]
+            );
+
+            if (security > 0)
+            {
+                minSecurity = Mathf.Min(minSecurity, security);
+                maxSecurity = Mathf.Max(maxSecurity, security);
+            }
+        }
+    }
+
     public float GetSecurity(Tile tile)
     {
-        return playerInfluence[tile] - aiInfluence[tile]; //De momento lo resta y puede salir negativo
+        float security = playerInfluence[tile] - aiInfluence[tile];
+
+        // Si no existe diferencia, devuelve 0
+        if (Mathf.Approximately(security, 0f))
+            return 0f;
+
+        // Si todos los valores son iguales, devuelve el extremo
+        if (Mathf.Approximately(minSecurity, maxSecurity))
+            return Mathf.Sign(security) * 100f;
+
+        // Interpolación lineal entre 1 y 100
+        float normalized = Mathf.InverseLerp(
+            minSecurity,
+            maxSecurity,
+            Mathf.Abs(security)
+        );
+
+        float interpolated = Mathf.Lerp(1f, 100f, normalized);
+        return Mathf.Sign(security) * interpolated;
     }
 
    private void VisualizarMapa()
@@ -107,29 +150,37 @@ public class InfluenceMapManager : MonoBehaviour
             float player = playerInfluence[tile];
             float ai = aiInfluence[tile];
 
-            // Comprobar si cada equipo tiene influencia
             bool hasPlayer = player > 0;
             bool hasAI = ai > 0;
 
-            // Calcular opacidad individual
+            // Intensidad de influencia
             float playerIntensity = Mathf.Clamp01(player / 5f);
             float aiIntensity = Mathf.Clamp01(ai / 5f);
 
-            float playerAlpha = Mathf.Lerp(0.5f, 1f, playerIntensity);
-            float aiAlpha = Mathf.Lerp(0.5f, 1f, aiIntensity);
+            // Colores base
+            Color playerLight = new Color(0.55f, 0.75f, 1f, 1f);
+            Color playerDark = new Color(0.05f, 0.25f, 0.8f, 1f);
 
-            // Obtener colores
-            Color playerColor = tile.GetPlayerHighlightColor();
-            playerColor.a = playerAlpha;
+            Color aiLight = new Color(1f, 0.65f, 0.65f, 1f);
+            Color aiDark = new Color(0.8f, 0.05f, 0.05f, 1f);
 
-            Color enemyColor = tile.GetAIHighlightColor();
-            enemyColor.a = aiAlpha;
+            Color purple = new Color(0.55f, 0.15f, 0.75f, 1f);
+
+            // Interpolar tonos según intensidad
+            Color playerColor = Color.Lerp(playerLight, playerDark, playerIntensity);
+            Color aiColor = Color.Lerp(aiLight, aiDark, aiIntensity);
 
             // Aplicar colores
             tile.SetPlayerInfluenceColor(playerColor);
-            tile.SetAIInfluenceColor(enemyColor);
+            tile.SetAIInfluenceColor(aiColor);
 
-            // Activar o desactivar cada capa
+            // Si ambos equipos tienen influencia, mostrar morado
+            if (hasPlayer && hasAI)
+            {
+                tile.SetPlayerInfluenceColor(purple);
+                tile.SetAIInfluenceColor(Color.clear);
+            }
+
             tile.SetPlayerInfluence(hasPlayer);
             tile.SetAIInfluence(hasAI);
         }
@@ -137,9 +188,7 @@ public class InfluenceMapManager : MonoBehaviour
 
     public void SuscribirUnidades()
     {
-        Unidad[] unidades = FindObjectsByType<Unidad>(
-            FindObjectsSortMode.None
-        );
+        Unidad[] unidades = FindObjectsByType<Unidad>(FindObjectsSortMode.None);
 
         foreach (Unidad unidad in unidades)
         {
@@ -148,8 +197,28 @@ public class InfluenceMapManager : MonoBehaviour
         }
     }
 
-private void AlMoverseUnidad(Unidad unidad)
+    public void SuscribirUnidad(Unidad unidad) //unidad nueva
     {
+        if (unidad == null) return;
+
+        unidad.AlMoverse -= AlMoverseUnidad;
+        unidad.AlMoverse += AlMoverseUnidad;
+    }
+
+    private void AlMoverseUnidad(Unidad unidad)
+    {
+        RecalculateInfluenceMap();
+    }
+
+    public void ActualizarMapaTrasEliminarUnidad()
+    {
+        StartCoroutine(RecalcularSiguienteFrame());
+    }
+
+    private IEnumerator RecalcularSiguienteFrame()
+    {
+        yield return null;
+
         RecalculateInfluenceMap();
     }
 }
