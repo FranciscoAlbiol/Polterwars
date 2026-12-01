@@ -1,2 +1,24 @@
 fileFormatVersion: 2
 guid: 57d8323518e91f842b3a4dbc280c26bb
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - renderer: {instanceID: 0}
+  - highlight: {instanceID: 0}
+  - highlightRenderer: {instanceID: 0}
+  - mouseHighlight: {instanceID: 0}
+  - niebla: {instanceID: 0}
+  - playerInfluenceHighlight: {instanceID: 0}
+  - playerInfluenceRenderer: {instanceID: 0}
+  - aiInfluenceHighlight: {instanceID: 0}
+  - aiInfluenceRenderer: {instanceID: 0}
+  - playerVisibilityHighlight: {instanceID: 0}
+  - playerVisibilityRenderer: {instanceID: 0}
+  - aiVisibilityHighlight: {instanceID: 0}
+  - aiVisibilityRenderer: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
