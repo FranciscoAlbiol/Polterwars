@@ -48,7 +48,9 @@ public class ControladorMovimiento : MonoBehaviour
                 gridDatos,
                 unidadSeleccionada.Posicion,
                 destino,
-                unidadSeleccionada
+                unidadSeleccionada,
+                CriterioTactico.Ninguno,
+                influenceMapManager
             );
 
             foreach (Vector2Int posicion in caminoActual)
@@ -97,7 +99,9 @@ public class ControladorMovimiento : MonoBehaviour
             gridDatos,
             unidadSeleccionada.Posicion,
             destino,
-            unidadSeleccionada
+            unidadSeleccionada,
+            CriterioTactico.Ninguno,
+            influenceMapManager
         );
 
 

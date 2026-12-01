@@ -95,7 +95,9 @@ public class Peon_Movimiento : Task
             gridDatos,
             unidad.Posicion,
             destino,
-            unidad
+            unidad,
+            CriterioTactico.EvitarEnemigos,
+            controlador.influenceMapManager
         );
 
         if (camino == null || camino.Count - 1 <= 0)

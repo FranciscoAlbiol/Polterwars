@@ -188,7 +188,23 @@ public class InfluenceMapManager : MonoBehaviour
         return aiVisibility[tile];
     }
 
-   private void VisualizarMapa()
+    public float GetPlayerInfluence(Tile tile)
+    {
+        if (tile == null || !playerInfluence.ContainsKey(tile))
+            return 0f;
+
+        return playerInfluence[tile];
+    }
+
+    public float GetAIInfluence(Tile tile)
+    {
+        if (tile == null || !aiInfluence.ContainsKey(tile))
+            return 0f;
+
+        return aiInfluence[tile];
+    }
+
+    private void VisualizarMapa()
     {
         foreach (Tile tile in gridManager.GetAllTiles())
         {

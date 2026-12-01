@@ -7,12 +7,14 @@ public static class AStar
         GridDatos grid,
         Vector2Int origen,
         Vector2Int destino,
-        Unidad unidad)
+        Unidad unidad,
+        CriterioTactico criterio,//nuevo
+        InfluenceMapManager influenceMap)//nuevo
     {
         List<Vector2Int> pendientes = new List<Vector2Int>();
         List<Vector2Int> visitados = new List<Vector2Int>();
 
-        Dictionary<Vector2Int, int> costes = new Dictionary<Vector2Int, int>();
+        Dictionary<Vector2Int, float> costes = new Dictionary<Vector2Int, float>();
         Dictionary<Vector2Int, Vector2Int> padres = new Dictionary<Vector2Int, Vector2Int>();
 
         NodoGrid nodoDestino = grid.ObtenerNodo(destino);
@@ -33,8 +35,8 @@ public static class AStar
 
             foreach (Vector2Int posicion in pendientes)
             {
-                int valorActual = costes[actual] + CalcularHeuristica(actual, destino);
-                int valorNuevo = costes[posicion] + CalcularHeuristica(posicion, destino);
+                float valorActual = costes[actual] + CalcularHeuristica(actual, destino);
+                float valorNuevo = costes[posicion] + CalcularHeuristica(posicion, destino);
 
                 if (valorNuevo < valorActual)
                 {
@@ -68,7 +70,24 @@ public static class AStar
                 if (costeMovimiento >= 0 &&
                     !visitados.Contains(posicionVecina))
                 {
-                    int nuevoCoste = costes[actual] + costeMovimiento;
+                    
+                    //coste tactico
+                    float costeTactico = 0f;
+
+                    if (criterio != CriterioTactico.Ninguno)
+                    {
+                        Tile tile = grid.ObtenerTile(posicionVecina);
+
+                        costeTactico = TacticalPathfinding.CalcularCosteTactico(
+                            tile,
+                            unidad,
+                            criterio,
+                            influenceMap
+                        );
+                    }
+
+                    float nuevoCoste = costes[actual] + costeMovimiento + costeTactico;
+                    //coste tactico
 
                     if (!costes.ContainsKey(posicionVecina) ||
                         nuevoCoste < costes[posicionVecina])
