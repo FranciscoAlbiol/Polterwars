@@ -68,11 +68,6 @@ public class Fabrica : MonoBehaviour
         );
     }
 
-    public void TomarFabrica(TurnType nuevoOwner)
-    {
-        owner = nuevoOwner;
-    }
-
     public FabricaData ObtenerDatos()//para una fabrica que instancias
     {
         return datos;
