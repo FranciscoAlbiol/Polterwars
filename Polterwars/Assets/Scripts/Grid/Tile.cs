@@ -94,6 +94,7 @@ public class Tile : MonoBehaviour
         niebla.SetActive(tapado);
     }
 
+    // SEGURIDAD DEL JUGADOR
     public void SetPlayerInfluence(bool activo)
     {
         playerInfluenceHighlight.SetActive(activo);
@@ -109,6 +110,7 @@ public class Tile : MonoBehaviour
         playerInfluenceRenderer.color = color;
     }
 
+    // SEGURIDAD DE LA IA
     public void SetAIInfluenceColor(Color color)
     {
         aiInfluenceRenderer.color = color;

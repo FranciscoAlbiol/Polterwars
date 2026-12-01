@@ -29,6 +29,8 @@ public class InfluenceMapManager : MonoBehaviour
     {
         playerInfluence = new Dictionary<Tile, float>();
         aiInfluence = new Dictionary<Tile, float>();
+        playerVisibility = new Dictionary<Tile, float>();
+        aiVisibility = new Dictionary<Tile, float>();
 
         List<Tile> tiles = gridManager.GetAllTiles();
 
@@ -37,6 +39,9 @@ public class InfluenceMapManager : MonoBehaviour
         {
             playerInfluence[tile] = 0f;
             aiInfluence[tile] = 0f;
+
+            playerVisibility[tile] = 0f;
+            aiVisibility[tile] = 0f;
         }
 
         // Obtener las unidades actuales
@@ -51,9 +56,11 @@ public class InfluenceMapManager : MonoBehaviour
         foreach (Unidad unit in units)
         {
             ApplyUnitInfluence(unit, tiles);
+            ApplyUnitVisibility(unit, tiles);
         }
 
         CalculateSecurityLimits();
+        MostrarResultadosVisibilidad();
         VisualizarMapa();
     }
 
@@ -101,6 +108,34 @@ public class InfluenceMapManager : MonoBehaviour
         }
     }
 
+    private void ApplyUnitVisibility(Unidad unit, List<Tile> tiles)
+    {
+        Vector2Int unitPosition = unit.Posicion;
+        int visibility = unit.ObtenerDatos().visibilidad; //Usa la visibilidad como potencia / fuerza
+
+        foreach (Tile tile in tiles)
+        {
+            Vector2Int tilePosition = new Vector2Int(
+                Mathf.RoundToInt(tile.transform.position.x),
+                Mathf.RoundToInt(tile.transform.position.y)
+            );
+
+            int distance =
+                Mathf.Abs(unitPosition.x - tilePosition.x) +
+                Mathf.Abs(unitPosition.y - tilePosition.y);
+
+            // Comprobar si la casilla está dentro del alcance visual
+            if (distance <= visibility)
+            {
+                if (unit.owner == TurnType.Player)
+                    playerVisibility[tile] = 100f;
+
+                else if (unit.owner == TurnType.AI)
+                    aiVisibility[tile] = 100f;
+            }
+        }
+    }
+
     private void CalculateSecurityLimits()
     {
         minSecurity = float.MaxValue;
@@ -141,6 +176,16 @@ public class InfluenceMapManager : MonoBehaviour
 
         float interpolated = Mathf.Lerp(1f, 100f, normalized);
         return Mathf.Sign(security) * interpolated;
+    }
+
+    public float GetPlayerVisibility(Tile tile)
+    {
+        return playerVisibility[tile];
+    }
+
+    public float GetAIVisibility(Tile tile)
+    {
+        return aiVisibility[tile];
     }
 
    private void VisualizarMapa()
@@ -186,6 +231,7 @@ public class InfluenceMapManager : MonoBehaviour
         }
     }
 
+
     public void SuscribirUnidades()
     {
         Unidad[] unidades = FindObjectsByType<Unidad>(FindObjectsSortMode.None);
@@ -220,5 +266,22 @@ public class InfluenceMapManager : MonoBehaviour
         yield return null;
 
         RecalculateInfluenceMap();
+    }
+
+    //DEBUG VISIBILIDAD
+    private void MostrarResultadosVisibilidad()
+    {
+        Debug.Log("========== MAPA DE VISIBILIDAD ==========");
+
+        foreach (Tile tile in gridManager.GetAllTiles())
+        {
+            Debug.Log(
+                "Casilla: " + tile.transform.position +
+                " | Jugador: " + GetPlayerVisibility(tile) +
+                " | IA: " + GetAIVisibility(tile)
+            );
+        }
+
+        Debug.Log("=========================================");
     }
 }
