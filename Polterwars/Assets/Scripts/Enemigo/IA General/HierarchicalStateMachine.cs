@@ -1,4 +1,4 @@
-using UnityEngine;
+/*using UnityEngine;
 using System.Collections.Generic;
 
 //NOTA DEL DESARROLLADOR: Tener cuidado al hacer testing porque capaz algo no funciona si devuelvo por defecto una lista vacia en lugar de null
@@ -128,4 +128,4 @@ public class HierarchicalStateMachine : HSMBase
 
     }
 
-}
+}*/
