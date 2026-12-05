@@ -111,7 +111,7 @@ public class Peon_Movimiento : Task
 
 }
 
-public class Peon_ElegirMoverse : Task 
+public class Peon_ElegirMoverse : Task
 {
     public override void add_hijos() {
         hijos.Add(new Peon_Movimiento());
