@@ -11,10 +11,11 @@ public class Brasero : MonoBehaviour
     [SerializeField] private Fabrica prefabFabrica;
 
     [HideInInspector] 
-    public List<Vector2> radio_ataque;
+    public RadioAccion radio_ataque;
 
     private Fabrica fabrica_brasero;
     private ControladorProduccion controladorProduccion;
+    private GridDatos gridDatos;
 
     void Start()
     {
@@ -25,6 +26,8 @@ public class Brasero : MonoBehaviour
     private void ConfigurarBrasero() {
         Fabrica nuevaFabrica = Instantiate(prefabFabrica);
         nuevaFabrica.Configurar(TipoFabrica.Brasero, equipo, posicion);
+
+        setRadioAtaque();
     }
 
     public void PerderVida(int vida_quitada) {
@@ -33,8 +36,18 @@ public class Brasero : MonoBehaviour
     }
 
     private void setRadioAtaque() {
-        //Hacer un circulo alrededor de la posicion
-        //Meterlo en la lista
+        Unidad unidad_auxiliar = new Unidad();
+        unidad_auxiliar.Configurar(UnitType.Bailarina, new Vector2Int(-1, -1), equipo);
+
+        ControladorMovimiento controlador = unidad_auxiliar.controlador;
+        GridDatos gridDatos = controlador.ObtenerDatosGrid();
+
+        radio_ataque = Dijkstra.CalcularRadio( //La bailarina esta aqui porque es la que menos restricciones tiene para el calculo de terreno
+            gridDatos,
+            posicion,
+            unidad_auxiliar,
+            5
+        );
     }
 
     private void AtacarCercania() {
@@ -68,7 +81,7 @@ public class Brasero : MonoBehaviour
     private void CheckHealth() {
         if(vida <= 0) {
             print("Me han destruido !! Rip bozo get good");
-            //Llamar aqui a gameManager con alguna funcion de ganar/perder
+            GameManager.gameManager.FinishGame(equipo);
         }
     }
 }

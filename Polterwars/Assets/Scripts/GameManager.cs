@@ -5,6 +5,9 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager gameManager { get; private set; }
 
+    [HideInInspector]
+    public bool gameOver = false;
+
     public List<Unidad> lista_unidades_jugador;
 
     private void Awake()
@@ -38,5 +41,13 @@ public class GameManager : MonoBehaviour
 
     public void remove_from_player_list(Unidad u) {
         lista_unidades_jugador.Remove(u);
+    }
+
+    public void FinishGame(TurnType loser) {
+        gameOver = true;
+        print("JEUGO TERMINADO !!!!!");
+        print("HA PERDIDO: " + loser);
+
+        //Aqui seria donde ponermos una pantalla to guapa o algo (no tenemos tiempo)
     }
 }
