@@ -5,6 +5,8 @@ public class ControladorProduccion : MonoBehaviour
 {
     [SerializeField] private GameObject panelProduccion;
 
+    [SerializeField] private Button botonPeon;
+    [SerializeField] private Button botonBarco;
     [SerializeField] private Button botonHombrecito;
     [SerializeField] private Button botonArana;
     [SerializeField] private Button botonBailarina;
@@ -26,12 +28,18 @@ public class ControladorProduccion : MonoBehaviour
         fabricaSeleccionada = fabrica;
         panelProduccion.SetActive(true);
 
+        Debug.Log("Mostrando Menu de Fabrica");
+
         Vector3 posicionPantalla = Camera.main.WorldToScreenPoint(fabrica.transform.position);
 
         posicionPantalla.x += 150;
         posicionPantalla.y += 50;
 
         panelProduccion.transform.position = posicionPantalla;
+
+        //ACTIVAR / DESACTIVAR BOTONES
+        botonPeon.gameObject.SetActive(fabrica.Tipo == TipoFabrica.Brasero);
+        botonBarco.gameObject.SetActive(fabrica.Tipo == TipoFabrica.Brasero);
 
         botonHombrecito.gameObject.SetActive(fabrica.Tipo == TipoFabrica.RelojAveriado);
         botonArana.gameObject.SetActive(fabrica.Tipo == TipoFabrica.RelojAveriado);
@@ -41,6 +49,13 @@ public class ControladorProduccion : MonoBehaviour
 
         botonMrEddy.gameObject.SetActive(fabrica.Tipo == TipoFabrica.MaquinaCoser);
         botonMunecoVudu.gameObject.SetActive(fabrica.Tipo == TipoFabrica.MaquinaCoser);
+
+        //EJECUTAR CLICK
+        botonPeon.onClick.RemoveAllListeners();
+        botonPeon.onClick.AddListener(() => Fabricar(UnitType.Peon));
+
+        botonBarco.onClick.RemoveAllListeners();
+        botonBarco.onClick.AddListener(() => Fabricar(UnitType.Barquito));
 
         botonHombrecito.onClick.RemoveAllListeners();
         botonHombrecito.onClick.AddListener(() => Fabricar(UnitType.Explorador));
@@ -100,7 +115,7 @@ public class ControladorProduccion : MonoBehaviour
 
         if (posicion.x == int.MinValue)
         {
-            Debug.Log("No hay casillas libres junto a la fábrica.");
+            Debug.Log("No hay casillas libres junto a la fï¿½brica.");
             return;
         }
 

@@ -73,6 +73,7 @@ public class GridManager : MonoBehaviour
 
     public void Ocupar_Posicion(Vector2Int posicion) {
         Vector2 posicion_v2 = posicion;
+        //print("Posicion ocupada: " + posicion_v2);
 
         Tile casilla_ocupada = tiles[posicion_v2];
         casilla_ocupada.taken = true;
