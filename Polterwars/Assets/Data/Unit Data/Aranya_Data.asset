@@ -17,6 +17,7 @@ MonoBehaviour:
   puntos_movimiento: 6
   alcance: 1
   ataque: 0
+  visibilidad: 4
   vida_max: 6
   coste_almas: 300
   costes_materiales:

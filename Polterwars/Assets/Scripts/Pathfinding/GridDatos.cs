@@ -21,6 +21,11 @@ public class GridDatos
         return new NodoGrid(posicion, tile.terrainType, tile.taken);
     }
 
+    public Tile ObtenerTile(Vector2Int posicion)
+    {
+        return gridManager.GetTile(posicion);
+    }
+
     public bool EstaDentroDelGrid(Vector2Int posicion)
     {
         return gridManager.GetTile(posicion) != null;

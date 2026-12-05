@@ -12,7 +12,7 @@ public class IA_Turn_Controller : MonoBehaviour
         //CREAR DICCIONARIO DE ARBOLES DE COMPORTAMIENTO
         behaviour_trees_database = new Dictionary<UnitType, Task>();
 
-        Task peon_BT = new Peon_Behaviour_Tree();
+        Task peon_BT = new Generic_Behaviour_Tree();
         peon_BT.create_node();
 
         behaviour_trees_database.Add(UnitType.Peon, peon_BT);
