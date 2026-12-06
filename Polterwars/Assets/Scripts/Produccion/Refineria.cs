@@ -2,17 +2,32 @@ using UnityEngine;
 
 public class Refineria : MonoBehaviour
 {
+    [System.Serializable]
+    public struct ListElement
+    {
+        public Tipos_Material tipo;
+        public RefineriaData data;
+    }
+
     public Tipos_Material material;
     public Vector2[] radio_toma;
     public TurnType owner = TurnType.None;
 
+    [SerializeField] private ListElement[] database_array;
+
     private GridManager grid_manager;
     private Materials_Manager mat_manager;
     private bool tomada = false;
+    private RefineriaData datos;
+
+    private SpriteRenderer sprite;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
+        sprite = GetComponent<SpriteRenderer>();
+        print("Sprite" + sprite);
+
         grid_manager = FindObjectOfType<GridManager>();
         mat_manager = FindObjectOfType<Materials_Manager>();
         definir_radio_toma();
@@ -34,6 +49,31 @@ public class Refineria : MonoBehaviour
                 new Vector2(transform.position.x - 1, transform.position.y - 1), // D + L
                 new Vector2(transform.position.x - 1, transform.position.y + 1)  // U + L
             };
+    }
+
+    public void Configurar(Tipos_Material material_new) {
+        material = material_new;
+        if (sprite == null) sprite = GetComponent<SpriteRenderer>();
+
+        if(database_array != null) {
+            foreach (ListElement refineria in database_array)
+            {
+                if (refineria.tipo == material)
+                {
+                    datos = refineria.data;
+                    break;
+                }
+            }
+        }
+
+        if (datos == null)
+        {
+            Debug.LogError("No hay datos para la fabrica: " + material);
+            return;
+        }
+
+        sprite.sprite = datos.sprite;
+        //vida_actual = datos.vida_max;
     }
 
     public void tomar_refineria(TurnType new_owner) {

@@ -68,6 +68,8 @@ public class TurnManager : MonoBehaviour
     {
         currentRound = 1;
         currentTurn = TurnType.Player;
+        if(remainingPlayerActions <= 0) remainingPlayerActions = playerActionsPerTurn;
+        print("Acciones del jugador: " + remainingPlayerActions);
 
         StartTurn();
     }
@@ -80,6 +82,8 @@ public class TurnManager : MonoBehaviour
             foreach (Refineria refineria in grid_manager.refinerias) {
                 refineria.crear_materiales();
             }
+
+            grid_manager.brasero_jugador.dar_almas();
 
             remainingPlayerActions = playerActionsPerTurn;
             textMeshPro.text = "Acciones disponibles: "
