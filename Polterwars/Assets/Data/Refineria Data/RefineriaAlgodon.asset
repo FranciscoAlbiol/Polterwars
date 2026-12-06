@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: edd36465c3b38c9488202664e90ed202, type: 3}
+  m_Name: RefineriaAlgodon
+  m_EditorClassIdentifier: Assembly-CSharp::RefineriaData
+  material: 2
+  vida: 1
+  sprite: {fileID: -7806209696859547346, guid: d91f012427534d044908bdb9ea81fd4e, type: 3}

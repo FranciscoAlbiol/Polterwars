@@ -113,6 +113,8 @@ MonoBehaviour:
     data: {fileID: 11400000, guid: 030a5ca90c16cb941b9ecde69d9f04e4, type: 2}
   - tipo: 2
     data: {fileID: 11400000, guid: b5039bdad12682449a3b7f6b1487fcea, type: 2}
+  - tipo: 3
+    data: {fileID: 11400000, guid: e747009d7adb4824bad67879fb702548, type: 2}
   owner: 0
   vida_actual: 0
 --- !u!61 &331231717273746244

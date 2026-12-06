@@ -107,3 +107,10 @@ MonoBehaviour:
   material: 0
   radio_toma: []
   owner: 0
+  database_array:
+  - tipo: 0
+    data: {fileID: 11400000, guid: 5414cbe834202e149b3a447417b7267d, type: 2}
+  - tipo: 1
+    data: {fileID: 11400000, guid: 6b350e8874d10174eafe3f2a967f0247, type: 2}
+  - tipo: 2
+    data: {fileID: 11400000, guid: 996863f28367b614d8081c25ebf0d04a, type: 2}

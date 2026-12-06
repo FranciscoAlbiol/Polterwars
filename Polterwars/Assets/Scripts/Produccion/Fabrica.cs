@@ -42,13 +42,14 @@ public class Fabrica : MonoBehaviour
         owner = nuevoOwner;
 
         datos = null;
-
-        foreach (ListElement fabrica in database_array)
-        {
-            if (fabrica.tipo == tipo)
+        if(database_array != null) {
+            foreach (ListElement fabrica in database_array)
             {
-                datos = fabrica.data;
-                break;
+                if (fabrica.tipo == tipo)
+                {
+                    datos = fabrica.data;
+                    break;
+                }
             }
         }
 
@@ -66,11 +67,6 @@ public class Fabrica : MonoBehaviour
             nuevaPosicion.y,
             0
         );
-    }
-
-    public void TomarFabrica(TurnType nuevoOwner)
-    {
-        owner = nuevoOwner;
     }
 
     public FabricaData ObtenerDatos()//para una fabrica que instancias
