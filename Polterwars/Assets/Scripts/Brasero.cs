@@ -16,6 +16,11 @@ public class Brasero : MonoBehaviour
     private Fabrica fabrica_brasero;
     private ControladorProduccion controladorProduccion;
     private GridDatos gridDatos;
+    [SerializeField] private Materials_Manager mat_manager;
+
+    void Awake() {
+        grid_manager.Add_Brasero(equipo, this);
+    }
 
     void Start()
     {
@@ -33,6 +38,10 @@ public class Brasero : MonoBehaviour
     public void PerderVida(int vida_quitada) {
         vida -= vida_quitada;
         CheckHealth();
+    }
+
+    public void dar_almas() {
+        mat_manager.dar_materiales(100, Tipos_Material.Almas, equipo);
     }
 
     private void setRadioAtaque() {

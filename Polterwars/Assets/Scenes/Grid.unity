@@ -1690,6 +1690,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f3e19ce5a177784fa26694c8facf60d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
+  gameOver: 0
   lista_unidades_jugador: []
 --- !u!1 &912027649
 GameObject:
@@ -3268,6 +3269,8 @@ MonoBehaviour:
   refinerias: []
   fabricas: []
   refineria_prefab: {fileID: 9159626246977436246, guid: b19c55aa8e38e984fb6dadbfe181a3fb, type: 3}
+  brasero_jugador: {fileID: 0}
+  brasero_IA: {fileID: 0}
 --- !u!4 &1377928869
 Transform:
   m_ObjectHideFlags: 0
@@ -4271,6 +4274,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: mat_manager
+      value: 
+      objectReference: {fileID: 880689751}
     - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: grid_manager
       value: 

@@ -60,7 +60,7 @@ public class InfluenceMapManager : MonoBehaviour
         }
 
         CalculateSecurityLimits();
-        MostrarResultadosVisibilidad();
+        //MostrarResultadosVisibilidad();
         VisualizarMapa();
     }
 

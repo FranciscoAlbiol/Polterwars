@@ -16,6 +16,11 @@ public class GridManager : MonoBehaviour
     public List<Fabrica> fabricas = new List<Fabrica>();
 
     [SerializeField] private GameObject refineria_prefab;
+
+    [HideInInspector]
+    public Brasero brasero_jugador;
+    [HideInInspector]
+    public Brasero brasero_IA;
     
 
     void Awake() {
@@ -67,8 +72,18 @@ public class GridManager : MonoBehaviour
 
             tile.taken = true;
             var spawnedRefineria = Instantiate(refineria_prefab, posicion, Quaternion.identity);
+            spawnedRefineria.GetComponent<Refineria>().Configurar(Tipos_Material.Algodon);
         }
 
+    }
+
+    public void Add_Brasero(TurnType player, Brasero brasero) {
+        if (player == TurnType.Player){
+            brasero_jugador = brasero;
+            print("Brasero de jugador asignado !");
+        }
+        else
+            brasero_IA = brasero;
     }
 
     public void Ocupar_Posicion(Vector2Int posicion) {
