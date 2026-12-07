@@ -4,7 +4,6 @@ public enum CriterioTactico
     EvitarEnemigos,
     BuscarAliados,
     ValorarAmbos,
-    PreferirAlfombra //araña
 }
 
 public static class TacticalPathfinding
@@ -50,26 +49,6 @@ public static class TacticalPathfinding
             case CriterioTactico.ValorarAmbos:
                 return peligro + apoyo;
 
-            case CriterioTactico.PreferirAlfombra: //araña
-
-                switch (tile.terrainType)
-                {
-                    case TerrainType.Alfombra:
-                        return 0f;
-
-                    case TerrainType.Caja:
-                        return 0.25f;
-
-                    case TerrainType.Suelo:
-                        return 1f;
-
-                    case TerrainType.Gotera:
-                        return 2f;
-
-                    default:
-                        return 0f;
-                }
-            //acaba araña
             default:
                 return 0f;
         }

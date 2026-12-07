@@ -6,24 +6,21 @@ public class Aranya_Behaviour_Tree : Task
 {
     public override void add_hijos()
     {
+        hijos.Add(new Aranya_ElegirAtacar());
         hijos.Add(new Aranya_ElegirPrioridad());
     }
 
-    public override bool run()
+        public override bool run()
     {
         foreach (Task c in hijos)
         {
-            Debug.Log("ARAÑA: Ejecutando " + c.GetType().Name);
-
-            if (!c.run())
+            if (c.run())
             {
-                Debug.Log("ARAÑA: El nodo ha fallado: " + c.GetType().Name);
-                return false;
+                return true;
             }
         }
 
-        Debug.Log("ARAÑA: Ha terminado de ejecutar su árbol.");
-        return true;
+        return false;
     }
 }
 
@@ -35,7 +32,6 @@ public class Aranya_ElegirPrioridad : Task
     {
         hijos.Add(new Generic_ElegirHuir());
         hijos.Add(new Generic_EjecutarOrdenIA());
-        hijos.Add(new Aranya_ElegirAtacar());
         hijos.Add(new Aranya_AvanzarBrasero());
     }
 
@@ -43,18 +39,11 @@ public class Aranya_ElegirPrioridad : Task
     {
         foreach (Task c in hijos)
         {
-            Debug.Log("ARAÑA: Probando " + c.GetType().Name);
-
             if (c.run())
             {
-                Debug.Log("ARAÑA: Prioridad seleccionada: " + c.GetType().Name);
                 return true;
             }
-
-            Debug.Log("ARAÑA: No ha podido ejecutar " + c.GetType().Name);
         }
-
-        Debug.Log("ARAÑA: No ha encontrado ninguna prioridad válida.");
         return false;
     }
 }
@@ -92,7 +81,7 @@ public class Aranya_AvanzarBrasero : Task
             unidad.Posicion,
             posicionBrasero,
             unidad,
-            CriterioTactico.PreferirAlfombra,
+            CriterioTactico.EvitarEnemigos,
             controlador.influenceMapManager
         );
 
@@ -114,8 +103,6 @@ public class Aranya_AvanzarBrasero : Task
 
         if (destino == unidad.Posicion)
             return true;
-
-        Debug.Log("Araña avanza hacia el brasero priorizando alfombras: " + destino);
 
         unidad.MoverA(destino);
 
@@ -203,7 +190,6 @@ public class Aranya_ElegirAtacar : Task
         nodoAtacar = new Aranya_Atacar();
         var comprobarEnemigos = new Aranya_ComprobarEnemigosRango(nodoAtacar);
 
-        // El orden importa: primero comprobar, luego atacar
         hijos.Add(comprobarEnemigos);
         hijos.Add(nodoAtacar);
     }
