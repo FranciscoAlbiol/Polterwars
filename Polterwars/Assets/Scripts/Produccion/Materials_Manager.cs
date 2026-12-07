@@ -50,7 +50,10 @@ public class Materials_Manager : MonoBehaviour
         if(jugador == TurnType.Player) {
             materiales_jugador[material] += cantidad;
             print("Material añadido a jugador\n Tiene " + materiales_jugador[material]);
-            material_texto[material].text = materiales_jugador[material].ToString();
+
+            if (material != Tipos_Material.Almas){ //faltaba esto y daba error
+                material_texto[material].text = materiales_jugador[material].ToString();
+            }
         }
         else {
             materiales_IA[material] += cantidad;

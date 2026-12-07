@@ -3,7 +3,7 @@ public enum CriterioTactico
     Ninguno,
     EvitarEnemigos,
     BuscarAliados,
-    ValorarAmbos
+    ValorarAmbos,
 }
 
 public static class TacticalPathfinding
