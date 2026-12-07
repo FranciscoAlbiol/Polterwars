@@ -5,6 +5,7 @@ public class IA_Turn_Controller : MonoBehaviour
 {
     private Dictionary<UnitType, Task> behaviour_trees_database;
     [SerializeField] GestorUnidades gestorUnidades;
+    [SerializeField] Materials_Manager mat_manager;
     private List<Unidad> lista_unidades_IA;
 
     void Start()
@@ -25,6 +26,10 @@ public class IA_Turn_Controller : MonoBehaviour
         lista_unidades_IA = new List<Unidad>();
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
+        
+        //Inicializar blackboard
+        Blackboard.mat_manager = mat_manager;
+        
     }
 
     public void make_action() {
@@ -50,6 +55,8 @@ public class IA_Turn_Controller : MonoBehaviour
 
         print("y'all just pawns to me.");
 
-        
+        //EJEMPLO DE BLACKBOARD (es estatica)
+        Blackboard.EscribirBlackboard("prueba int", 2);
+        Blackboard.EscribirBlackboard("prueba Task", unit_task);
     }
 }
