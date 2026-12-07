@@ -14,9 +14,13 @@ public class IA_Turn_Controller : MonoBehaviour
         behaviour_trees_database = new Dictionary<UnitType, Task>();
 
         Task peon_BT = new Generic_Behaviour_Tree();
+        Task aranya_BT = new Aranya_Behaviour_Tree();
+
         peon_BT.create_node();
+        aranya_BT.create_node();
 
         behaviour_trees_database.Add(UnitType.Peon, peon_BT);
+        behaviour_trees_database.Add(UnitType.Aranya, aranya_BT);
 
         //DEBUG: Crear unidades enemigas
         lista_unidades_IA = new List<Unidad>();
@@ -24,19 +28,28 @@ public class IA_Turn_Controller : MonoBehaviour
 
         //Inicializar blackboard
         Blackboard.mat_manager = mat_manager;
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
     }
 
     public void make_action() {
         //AHORA MISMO LO HACE ALEATORIAMENTE, LA IDEA ES QUE LA IA GENERAL SEPA QUE ES MEJOR MOVER
         //int index = Random.Range(0, lista_unidades_IA.Count -1);
-        int index = 0;
+        Debug.Log("Cantidad de unidades IA: " + lista_unidades_IA.Count);
+
+        for (int i = 0; i < lista_unidades_IA.Count; i++)
+        {
+            Debug.Log("Unidad en posición " + i + ": " +
+                (lista_unidades_IA[i] == null ? "NULL" : lista_unidades_IA[i].name));
+        }
+
+        int index = 1;
         Unidad unidad_aleatoria = lista_unidades_IA[index];
-        
+
         print("thinking about my next move. one moment./");
         
         Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
-        unit_task.SetUnidad(unidad_aleatoria); //de esta manera, obtiene los datos de esa unidad en concreto. 
 
+        unit_task.SetUnidad(unidad_aleatoria); //de esta manera, obtiene los datos de esa unidad en concreto. 
         unit_task.run();
 
         print("y'all just pawns to me.");

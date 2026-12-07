@@ -6,13 +6,13 @@ public class Generic_Behaviour_Tree : Task // raiz
 {
     public override void add_hijos()
     {
-        // El orden IMPORTA: Se hará primero la de arriba, último la de abajo, etc.
+        // El orden IMPORTA: Se harï¿½ primero la de arriba, ï¿½ltimo la de abajo, etc.
         hijos.Add(new Generic_ElegirPrioridad());
         hijos.Add(new Generic_ElegirAtacar());
     }
 
-    public override bool run() // Lo he cambiado a una secuencia -> Decide a dónde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
-    {                          // Ya veremos si es mejor invertir el orden, igual sí lo es. Una secuencia sigue hasta que uno da false, si se añaden más hijos pues sigue hasta que o se quede sin hijos o uno de false.
+    public override bool run() // Lo he cambiado a una secuencia -> Decide a dï¿½nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
+    {                          // Ya veremos si es mejor invertir el orden, igual sï¿½ lo es. Una secuencia sigue hasta que uno da false, si se aï¿½aden mï¿½s hijos pues sigue hasta que o se quede sin hijos o uno de false.
         foreach (Task c in hijos)
         {
             if (!c.run())
@@ -71,7 +71,7 @@ public class Generic_ElegirHuir : Task //Secuencia de huida.
     }
 }
 
-public class Generic_ComprobarVidaBaja : Task //Comprueba si su vida es igual o menor al 20% de su vida máxima.
+public class Generic_ComprobarVidaBaja : Task //Comprueba si su vida es igual o menor al 20% de su vida mï¿½xima.
 {
     public override bool run()
     {
@@ -91,14 +91,14 @@ public class Generic_Huir : Task //...Huye.
 {
     public override bool run()
     {
-        // Esta parte me va a dar pesadillas. Pero aún no. Aún no.
+        // Esta parte me va a dar pesadillas. Pero aï¿½n no. Aï¿½n no.
 
         return false;
     }
 }
 
 //------------------------------
-// CUMPLIR ÓRDENES DELA IA GENERAL
+// CUMPLIR ï¿½RDENES DELA IA GENERAL
 //------------------------------
 
 public class Generic_EjecutarOrdenIA : Task //Devuelve false hasta que tengamos ia general.
@@ -122,7 +122,7 @@ public class Generic_AvanzarBrasero : Task //Por ahora he puesto que el brasero 
         if (unidad == null)
             return true;
 
-        //Si ya está en el brasero, no se mueve y devuelve true; así el secuenciador no explota. Estar en el brasero directamente será imposible cuando lo creemos, pero por ahora sirve.
+        //Si ya estï¿½ en el brasero, no se mueve y devuelve true; asï¿½ el secuenciador no explota. Estar en el brasero directamente serï¿½ imposible cuando lo creemos, pero por ahora sirve.
         if (unidad.Posicion == posicionBrasero)
             return true;
 
@@ -173,7 +173,7 @@ public class Generic_AvanzarBrasero : Task //Por ahora he puesto que el brasero 
 
         return true;
 
-        //Está todo puesto a true porque si este bicho devuelve false entonces nunca hará la comprobación de ataque después. Solo da false si unidad es null.
+        //Estï¿½ todo puesto a true porque si este bicho devuelve false entonces nunca harï¿½ la comprobaciï¿½n de ataque despuï¿½s. Solo da false si unidad es null.
     }
 }
 
