@@ -19,6 +19,8 @@ public class TurnManager : MonoBehaviour
     public static TurnManager Instance { get; private set; }
     [SerializeField] private GridManager grid_manager;
     [SerializeField] private IA_Turn_Controller ia_turn;
+    [SerializeField] private NieblaManager nieblaManager;             
+    [SerializeField] private InfluenceMapManager influenceMapManager;
 
     [Header("Turn Settings")]
     [SerializeField] private TurnType currentTurn = TurnType.Player;
@@ -92,6 +94,15 @@ public class TurnManager : MonoBehaviour
 
         else if (currentTurn == TurnType.AI)
         {
+            if (nieblaManager != null)
+            {
+                nieblaManager.AvanzarTurnoMemoria();//actualizar memoria de la ia al cambiar de turno
+            }
+
+            if (influenceMapManager != null)
+            {
+                influenceMapManager.RecalculateInfluenceMap();//reflejar la memoria en el mapa de influencia
+            }
             ia_turn.make_action();
         }
 

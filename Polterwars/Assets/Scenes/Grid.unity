@@ -1855,6 +1855,8 @@ MonoBehaviour:
   textMeshPro: {fileID: 235809181}
   grid_manager: {fileID: 1377928868}
   ia_turn: {fileID: 1479673373}
+  nieblaManager: {fileID: 912027652}
+  influenceMapManager: {fileID: 880689754}
   currentTurn: 1
   currentRound: 1
   playerActionsPerTurn: 3
@@ -1871,6 +1873,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InfluenceMapManager
   gridManager: {fileID: 1377928868}
+  nieblaManager: {fileID: 912027652}
+  usarNieblaEnMapa: 0
 --- !u!114 &880689755
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1895,6 +1899,7 @@ GameObject:
   m_Component:
   - component: {fileID: 912027651}
   - component: {fileID: 880689754}
+  - component: {fileID: 912027652}
   m_Layer: 0
   m_Name: InfluenceMapManager
   m_TagString: Untagged
@@ -1917,6 +1922,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &912027652
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 912027649}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27a9fd783544908458446de2fa41d613, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NieblaManager
+  gridManager: {fileID: 1377928868}
+  factorDecaimiento: 0.55
+  confianzaMinima: 0.1
 --- !u!1 &913378506
 GameObject:
   m_ObjectHideFlags: 0
@@ -3949,6 +3969,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IA_Turn_Controller
   gestorUnidades: {fileID: 913378507}
+  mat_manager: {fileID: 0}
 --- !u!4 &1479673374
 Transform:
   m_ObjectHideFlags: 0
