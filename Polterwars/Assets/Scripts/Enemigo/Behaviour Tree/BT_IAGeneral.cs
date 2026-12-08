@@ -31,19 +31,19 @@ public class General_Economia : Task //Raiz de ECONOMIA
 {
     public override void add_hijos()
     {
+        hijos.Add(new General_ConstruirFabrica());
         hijos.Add(new General_ComprobarMateriales());
-        hijos.Add(new Generic_Huir());
     }
 
     public override bool run()
     {
         foreach (Task c in hijos)
         {
-            if (!c.run())
-                return false;
+            if (c.run())
+                return true;
         }
 
-        return true;
+        return false;
     }
 }
 
@@ -74,13 +74,28 @@ public class General_ComprobarMateriales : Task //Comprueba si hay algun materia
     }
 }
 
-public class General_Huir : Task //...Huye.
+public class General_ConstruirFabrica : Task
 {
+    /*
+    public enum TipoFabrica
+    {
+        RelojAveriado,
+        CarpaFeria,
+        MaquinaCoser,
+        Brasero
+    }
+    */
+
     public override bool run()
     {
-        // Esta parte me va a dar pesadillas. Pero a�n no. A�n no.
+        //elige una tile (de momento se la voy a dar para como. asegurarme de que funciona lo basico)
+        //intenta construir una fabrica
+        Debug.Log("IA INTENTANDO CONSTRUIR UNA FABRICA");
+        return Blackboard.gestor_fabricas.ConstruirFabrica(TipoFabrica.RelojAveriado, new Vector2Int(7, 5), TurnType.AI);
 
-        return false;
+        //si no tiene los materiales: return false
+        //si la consigue construir: return true
+        
     }
 }
 

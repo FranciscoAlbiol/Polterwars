@@ -5,19 +5,22 @@ public class IA_Turn_Controller : MonoBehaviour
 {
     private Dictionary<UnitType, Task> behaviour_trees_database;
     [SerializeField] GestorUnidades gestorUnidades;
+    [SerializeField] GestorFabricas gestorFabricas;
     [SerializeField] Materials_Manager mat_manager;
     private List<Unidad> lista_unidades_IA;
 
     void Start()
     {
         //CREAR DICCIONARIO DE ARBOLES DE COMPORTAMIENTO
-        behaviour_trees_database = new Dictionary<UnitType, Task>();
+        behaviour_trees_database = new Dictionary<UnitType, Task>(); //esto a lo mejor tengo que mandarlo al blackboard no se
 
         Task peon_BT = new Generic_Behaviour_Tree();
         Task aranya_BT = new Aranya_Behaviour_Tree();
 
         peon_BT.create_node();
         aranya_BT.create_node();
+        //hacer lo mismo para el oso
+
 
         behaviour_trees_database.Add(UnitType.Peon, peon_BT);
         behaviour_trees_database.Add(UnitType.Aranya, aranya_BT);
@@ -26,10 +29,15 @@ public class IA_Turn_Controller : MonoBehaviour
         lista_unidades_IA = new List<Unidad>();
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
-        
+
         //Inicializar blackboard
+        Blackboard.gestor_fabricas = gestorFabricas; //esto con que se lo de una vez vamos que chutamos
+        UpdateBlackboard();
+    }
+
+    private void UpdateBlackboard() {
         Blackboard.mat_manager = mat_manager;
-        
+        Blackboard.influence_map = FindObjectOfType<InfluenceMapManager>();
     }
 
     public void make_action() {
@@ -48,9 +56,10 @@ public class IA_Turn_Controller : MonoBehaviour
 
         print("thinking about my next move. one moment./");
         
-        Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
+        Task unit_task = new General_Economia();
+        unit_task.create_node();
 
-        unit_task.SetUnidad(unidad_aleatoria); //de esta manera, obtiene los datos de esa unidad en concreto. 
+        //unit_task.SetUnidad(unidad_aleatoria); //de esta manera, obtiene los datos de esa unidad en concreto. 
         unit_task.run();
 
         print("y'all just pawns to me.");

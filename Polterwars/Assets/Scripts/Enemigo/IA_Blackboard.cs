@@ -7,9 +7,14 @@ public static class Blackboard
 
     //MANAGERS
     public static Materials_Manager mat_manager;
+    public static GestorFabricas gestor_fabricas;
+    //Mapas de influencia
+    public static InfluenceMapManager influence_map;
 
     //DATABASE
     public static Dictionary<string, object> database = new Dictionary<string, object>();
+
+    
 
 
     //--------------------------------------------------------------
