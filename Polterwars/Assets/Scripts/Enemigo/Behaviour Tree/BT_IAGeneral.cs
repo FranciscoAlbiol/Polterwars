@@ -91,11 +91,42 @@ public class General_ConstruirFabrica : Task
         //elige una tile (de momento se la voy a dar para como. asegurarme de que funciona lo basico)
         //intenta construir una fabrica
         Debug.Log("IA INTENTANDO CONSTRUIR UNA FABRICA");
-        return Blackboard.gestor_fabricas.ConstruirFabrica(TipoFabrica.RelojAveriado, new Vector2Int(7, 5), TurnType.AI);
-
+        
         //si no tiene los materiales: return false
         //si la consigue construir: return true
+        //return Blackboard.gestor_fabricas.ConstruirFabrica(TipoFabrica.RelojAveriado, new Vector2Int(7, 5), TurnType.AI);
+
+        //DEBUG
+        Blackboard.gestor_fabricas.ConstruirFabrica(TipoFabrica.RelojAveriado, new Vector2Int(7, 5), TurnType.AI);
+        Task prueba = new General_CrearUnidad();
+        prueba.run();
+
+        return true;
         
     }
+}
+
+public class General_CrearUnidad : Task
+{
+    public override bool run() {
+        FabricaData datos_fabrica = null;
+        Fabrica fabrica_actual = null;
+
+        foreach (Fabrica fabrica in Blackboard.gestor_fabricas.fabricas) {
+            if(fabrica.owner == TurnType.AI) {
+                datos_fabrica = fabrica.ObtenerDatos();
+                fabrica_actual = fabrica;
+                break;
+            }
+        }
+
+        UnitType[] lista_unidades_fabrica = datos_fabrica.unidades_fabricables;
+        
+        //a la hora de crear las unidades, tendra que mirar si tiene posiciones disponibles alrededor (eso ya lo hace creo la fabrica al crearlas (will check)) 
+        Blackboard.gestor_unidades.CrearUnidad(lista_unidades_fabrica[0], fabrica_actual.posicion + new Vector2Int(1,0), TurnType.AI);
+
+        return true;
+    }
+    
 }
 

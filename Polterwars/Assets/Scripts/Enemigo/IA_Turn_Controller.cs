@@ -7,7 +7,6 @@ public class IA_Turn_Controller : MonoBehaviour
     [SerializeField] GestorUnidades gestorUnidades;
     [SerializeField] GestorFabricas gestorFabricas;
     [SerializeField] Materials_Manager mat_manager;
-    private List<Unidad> lista_unidades_IA;
 
     void Start()
     {
@@ -26,9 +25,9 @@ public class IA_Turn_Controller : MonoBehaviour
         behaviour_trees_database.Add(UnitType.Aranya, aranya_BT);
 
         //DEBUG: Crear unidades enemigas
-        lista_unidades_IA = new List<Unidad>();
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
+        Blackboard.lista_unidades_IA = new List<Unidad>();
+        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
+        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
 
         //Inicializar blackboard
         Blackboard.gestor_fabricas = gestorFabricas; //esto con que se lo de una vez vamos que chutamos
@@ -38,21 +37,22 @@ public class IA_Turn_Controller : MonoBehaviour
     private void UpdateBlackboard() {
         Blackboard.mat_manager = mat_manager;
         Blackboard.influence_map = FindObjectOfType<InfluenceMapManager>();
+        Blackboard.gestor_unidades = gestorUnidades;
     }
 
     public void make_action() {
         //AHORA MISMO LO HACE ALEATORIAMENTE, LA IDEA ES QUE LA IA GENERAL SEPA QUE ES MEJOR MOVER
         //int index = Random.Range(0, lista_unidades_IA.Count -1);
-        Debug.Log("Cantidad de unidades IA: " + lista_unidades_IA.Count);
+        Debug.Log("Cantidad de unidades IA: " + Blackboard.lista_unidades_IA.Count);
 
-        for (int i = 0; i < lista_unidades_IA.Count; i++)
+        for (int i = 0; i < Blackboard.lista_unidades_IA.Count; i++)
         {
             Debug.Log("Unidad en posición " + i + ": " +
-                (lista_unidades_IA[i] == null ? "NULL" : lista_unidades_IA[i].name));
+                (Blackboard.lista_unidades_IA[i] == null ? "NULL" : Blackboard.lista_unidades_IA[i].name));
         }
 
         int index = 1;
-        Unidad unidad_aleatoria = lista_unidades_IA[index];
+        Unidad unidad_aleatoria = Blackboard.lista_unidades_IA[index];
 
         print("thinking about my next move. one moment./");
         
