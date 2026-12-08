@@ -1,18 +1,41 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using System.Collections.Generic;
+using static Bailarina_Atacar;
 
 
 public class Bailarina_Behaviour_Tree : Task //raiz
 {
     public override void add_hijos()
-    { //El orden IMPORTA: Añadir de mas a menos prioritario / más condiciones a menos condiciones
-        hijos.Add(new Bailarina_ElegirMoverse());
+    {
+        // El orden IMPORTA: Se harï¿½ primero la de arriba, ï¿½ltimo la de abajo, etc.
+        hijos.Add(new Bailarina_ElegirPrioridad());
         hijos.Add(new Bailarina_ElegirAtacar());
-        
     }
 
-    public override bool run()
-    { //esto es un SELECTOR -> si tuviera mas hijos, seguiria probando hasta encontrar uno que pueda hacer (o hasta que se quede sin)
+    public override bool run() // Lo he cambiado a una secuencia -> Decide a dï¿½nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
+    {                          // Ya veremos si es mejor invertir el orden, igual sï¿½ lo es. Una secuencia sigue hasta que uno da false, si se aï¿½aden mï¿½s hijos pues sigue hasta que o se quede sin hijos o uno de false.
+        foreach (Task c in hijos)
+        {
+            if (!c.run())
+                return false;
+        }
+
+        return true;
+    }
+}
+
+public class Bailarina_ElegirPrioridad : Task
+{
+    public override void add_hijos()
+    {
+        // El orden IMPORTA: de mayor a menor prioridad.
+        hijos.Add(new Bailarina_ElegirHuir());
+        hijos.Add(new Bailarina_EjecutarOrdenIA());
+        hijos.Add(new Bailarina_AvanzarBrasero());
+    }
+
+    public override bool run() // SELECTOR
+    {
         foreach (Task c in hijos)
         {
             if (c.run())
@@ -21,118 +44,140 @@ public class Bailarina_Behaviour_Tree : Task //raiz
 
         return false;
     }
-
 }
 
 //----------------------------------------------------------------------------------
-//------------------------------
-// MOVIMIENTO DE LA BAILARINA
-//-----------------------------
 
-public class Bailarina_Movimiento : Task
+//------------------------------
+// HUIDA
+//------------------------------
+
+public class Bailarina_ElegirHuir : Task //Secuencia de huida.
 {
+    public override void add_hijos()
+    {
+        hijos.Add(new Bailarina_ComprobarVidaBaja());
+        hijos.Add(new Bailarina_Huir());
+    }
+
     public override bool run()
     {
-        /*Vector2Int random_ass_pos = new Vector2Int(7, 3);
-        unidad.MoverA(random_ass_pos);*/
-
-        RadioAccion radioAccion = CalcularDikstra();
-
-        Vector2Int destino = ObtenerCasillaMasAbajo(radioAccion, unidad.Posicion);
-        EjecutarMovimiento(destino, radioAccion);
-
+        foreach (Task c in hijos)
+        {
+            if (!c.run())
+                return false;
+        }
 
         return true;
     }
+}
 
-    private RadioAccion CalcularDikstra()
+public class Bailarina_ComprobarVidaBaja : Task //Comprueba si su vida es igual o menor al 20% de su vida mï¿½xima.
+{
+    public override bool run()
     {
+        if (unidad == null)
+            return false;
+
+        int vidaMaxima = unidad.ObtenerVidaMax();
+
+        if (vidaMaxima <= 0)
+            return false;
+
+        return unidad.vida_actual <= vidaMaxima * 0.2f;
+    }
+}
+
+public class Bailarina_Huir : Task //...Huye.
+{
+    public override bool run()
+    {
+        // Esta parte me va a dar pesadillas. Pero aï¿½n no. Aï¿½n no.
+
+        return false;
+    }
+}
+
+//------------------------------
+// CUMPLIR ï¿½RDENES DELA IA GENERAL
+//------------------------------
+
+public class Bailarina_EjecutarOrdenIA : Task //Devuelve false hasta que tengamos ia general.
+{
+    public override bool run()
+    {
+        return false; //grillos
+    }
+}
+
+//------------------------------
+// AVANZAR HACIA EL BRASERO
+//------------------------------
+
+public class Bailarina_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
+{
+    private readonly Vector2Int posicionBrasero = new Vector2Int(0, 0);
+
+    public override bool run()
+    {
+        if (unidad == null)
+            return true;
+
+        //Si ya estï¿½ en el brasero, no se mueve y devuelve true; asï¿½ el secuenciador no explota. Estar en el brasero directamente serï¿½ imposible cuando lo creemos, pero por ahora sirve.
+        if (unidad.Posicion == posicionBrasero)
+            return true;
+
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioActual = Dijkstra.CalcularRadio(
+        RadioAccion radioAccion = Dijkstra.CalcularRadio(
             gridDatos,
             unidad.Posicion,
             unidad,
             unidad.PuntosMovimiento
         );
 
-        return radioActual;
-    }
-
-    private Vector2Int ObtenerCasillaMasAbajo(RadioAccion radio, Vector2Int posicionActual)
-    {
-        Vector2Int mejorCasilla = default;
-        bool found = false;
-        int menorY = int.MaxValue;
-        int menorCosteEnEseY = int.MaxValue;
-
-        foreach (var par in radio.Costes)
-        {
-            Vector2Int pos = par.Key;
-            int coste = par.Value;
-
-            if (pos == posicionActual || coste <= 0)
-                continue;
-
-
-            if (!found || pos.y < menorY || (pos.y == menorY && coste < menorCosteEnEseY))
-            {
-                found = true;
-                menorY = pos.y;
-                menorCosteEnEseY = coste;
-                mejorCasilla = pos;
-            }
-        }
-
-        return mejorCasilla;
-    }
-
-    private bool EjecutarMovimiento(Vector2Int destino, RadioAccion radioActual)
-    {
-        Debug.Log("Destino: " + destino);
-        ControladorMovimiento controlador = unidad.controlador;
-        GridDatos gridDatos = controlador.ObtenerDatosGrid();
-
-        if (!radioActual.EsAlcanzable(destino))
-            return false;
+        if (radioAccion == null)
+            return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
-            destino,
-            unidad
+            posicionBrasero,
+            unidad,
+            CriterioTactico.EvitarEnemigos,
+            controlador.influenceMapManager
         );
 
-        if (camino == null || camino.Count - 1 <= 0)
-            return false;
+        if (camino == null || camino.Count < 2)
+            return true;
 
-        unidad.MoverA(destino);
-        bool puedeTomar = gridDatos.Puede_Tomar_Refineria(destino, TurnType.AI);
+        Vector2Int destino = unidad.Posicion;
 
-        return true;
-    }
-
-}
-
-public class Bailarina_ElegirMoverse : Task
-{
-    public override void add_hijos()
-    {
-        hijos.Add(new Peon_Movimiento());
-    }
-
-    public override bool run()
-    { //esto es un SELECTOR
-        foreach (Task c in hijos)
+        foreach (Vector2Int casilla in camino)
         {
-            if (c.run())
-                return true;
+            if (casilla == unidad.Posicion)
+                continue;
+
+            if (!radioAccion.EsAlcanzable(casilla))
+                break;
+
+            destino = casilla;
         }
 
-        return false;
+        if (destino == unidad.Posicion)
+            return true;
+
+        Debug.Log("Tropa avanza hacia el brasero: " + destino);
+
+        unidad.MoverA(destino);
+
+        return true;
+
+        //Estï¿½ todo puesto a true porque si este bicho devuelve false entonces nunca harï¿½ la comprobaciï¿½n de ataque despuï¿½s. Solo da false si unidad es null.
     }
 }
+
 
 //----------------------------------------------------------------------------------
 //------------------------------
@@ -160,101 +205,101 @@ public class Bailarina_Atacar : Task
         unidad_atacada = null;
         return true;
     }
-}
 
-public class Bailarina_ComprobarEnemigosRango : Task
-{
-    private Bailarina_Atacar nodoAtacar;
-
-    public Bailarina_ComprobarEnemigosRango(Bailarina_Atacar nodoAtacar)
+    public class Bailarina_ComprobarEnemigosRango : Task
     {
-        this.nodoAtacar = nodoAtacar;
-    }
+        private Bailarina_Atacar nodoAtacar;
 
-    public override bool run()
-    {
-        if (unidad == null || GameManager.gameManager == null || GameManager.gameManager.lista_unidades_jugador == null)
-            return false;
-
-        int alcance_atacante = unidad.ObtenerAlcance();
-        ControladorMovimiento controlador = unidad.controlador;
-        GridDatos gridDatos = controlador.ObtenerDatosGrid();
-
-        HashSet<Vector2Int> casillasEnRango = ObtenerRango(gridDatos, unidad.Posicion);
-
-        if (casillasEnRango.Count == 0)
-            return false;
-
-        // Buscamos si alguna unidad del jugador está en alguna de esas 8 casillas
-        foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
+        public Bailarina_ComprobarEnemigosRango(Bailarina_Atacar nodoAtacar)
         {
-            if (u != null && casillasEnRango.Contains(u.Posicion))
-            {
-                SetUnidadAtacada(u);
-                return true;
-            }
+            this.nodoAtacar = nodoAtacar;
         }
 
-        return false; // no habia unidades en rango
-    }
-
-
-    private HashSet<Vector2Int> ObtenerRango(GridDatos gridDatos, Vector2Int origen)
-    {
-        HashSet<Vector2Int> casillasValidas = new HashSet<Vector2Int>();
-
-        for (int x = -1; x <= 1; x++)
+        public override bool run()
         {
-            for (int y = -1; y <= 1; y++)
-            { // Saltamos la casilla (0, 0) porque es donde está el propio enemigo
-               
-                if (x == 0 && y == 0)
-                    continue;
+            if (unidad == null || GameManager.gameManager == null || GameManager.gameManager.lista_unidades_jugador == null)
+                return false;
 
-                Vector2Int pos = origen + new Vector2Int(x, y);
+            int alcance_atacante = unidad.ObtenerAlcance();
+            ControladorMovimiento controlador = unidad.controlador;
+            GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-                // Ajusta "EsPosicionValida" al método que uses en tu GridDatos
-                if (gridDatos.EsPosicionValida(pos))
+            HashSet<Vector2Int> casillasEnRango = ObtenerRango(gridDatos, unidad.Posicion);
+
+            if (casillasEnRango.Count == 0)
+                return false;
+
+            // Buscamos si alguna unidad del jugador estÃ¡ en alguna de esas 8 casillas
+            foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
+            {
+                if (u != null && casillasEnRango.Contains(u.Posicion))
                 {
-                    casillasValidas.Add(pos);
+                    SetUnidadAtacada(u);
+                    return true;
                 }
             }
+
+            return false; // no habia unidades en rango
         }
 
-        return casillasValidas;
-    }
 
-    private void SetUnidadAtacada(Unidad u)
-    {
-        if (nodoAtacar != null)
+        private HashSet<Vector2Int> ObtenerRango(GridDatos gridDatos, Vector2Int origen)
         {
-            nodoAtacar.unidad_atacada = u;
+            HashSet<Vector2Int> casillasValidas = new HashSet<Vector2Int>();
+
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int y = -1; y <= 1; y++)
+                { // Saltamos la casilla (0, 0) porque es donde estÃ¡ el propio enemigo
+
+                    if (x == 0 && y == 0)
+                        continue;
+
+                    Vector2Int pos = origen + new Vector2Int(x, y);
+
+                    // Ajusta "EsPosicionValida" al mÃ©todo que uses en tu GridDatos
+                    /*if (gridDatos.EsPosicionValida(pos))
+                    {
+                        casillasValidas.Add(pos);
+                    }*/
+                }
+            }
+
+            return casillasValidas;
         }
-    }
-}
 
-public class Bailarina_ElegirAtacar : Task
-{
-    private Peon_Atacar nodoAtacar;
-
-    public override void add_hijos()
-    {
-        nodoAtacar = new Bailarina_Atacar();
-        var comprobarEnemigos = new Bailarina_ComprobarEnemigosRango(nodoAtacar);
-
-        // El orden importa: primero comprobar, luego atacar
-        hijos.Add(comprobarEnemigos);
-        hijos.Add(nodoAtacar);
-    }
-
-    public override bool run() // SECUENCIA
-    {
-        foreach (Task c in hijos)
+        private void SetUnidadAtacada(Unidad u)
         {
-            if (!c.run())
-                return false; // Si alguna condicion o accion falla, corta la secuencia
+            if (nodoAtacar != null)
+            {
+                nodoAtacar.unidad_atacada = u;
+            }
+        }
+    }
+
+    public class Bailarina_ElegirAtacar : Task
+    {
+        private Bailarina_Atacar nodoAtacar;
+
+        public override void add_hijos()
+        {
+            nodoAtacar = new Bailarina_Atacar();
+            var comprobarEnemigos = new Bailarina_ComprobarEnemigosRango(nodoAtacar);
+
+            // El orden importa: primero comprobar, luego atacar
+            hijos.Add(comprobarEnemigos);
+            hijos.Add(nodoAtacar);
         }
 
-        return true;
+        public override bool run() // SECUENCIA
+        {
+            foreach (Task c in hijos)
+            {
+                if (!c.run())
+                    return false; // Si alguna condicion o accion falla, corta la secuencia
+            }
+
+            return true;
+        }
     }
 }

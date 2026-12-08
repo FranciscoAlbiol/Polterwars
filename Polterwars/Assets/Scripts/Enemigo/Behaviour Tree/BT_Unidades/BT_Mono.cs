@@ -1,17 +1,41 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using System.Collections.Generic;
 
 
 public class MonoC_Behaviour_Tree : Task //raiz
 {
     public override void add_hijos()
-    { //El orden IMPORTA: Añadir de mas a menos prioritario / más condiciones a menos condiciones
+    {
+        // El orden IMPORTA: Se harï¿½ primero la de arriba, ï¿½ltimo la de abajo, etc.
+        hijos.Add(new MonoC_ElegirPrioridad());
         hijos.Add(new MonoC_ElegirAtacar());
-        hijos.Add(new MonoC_ElegirMoverse());
     }
 
-    public override bool run()
-    { //esto es un SELECTOR -> si tuviera mas hijos, seguiria probando hasta encontrar uno que pueda hacer (o hasta que se quede sin)
+    public override bool run() // Lo he cambiado a una secuencia -> Decide a dï¿½nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
+    {                          // Ya veremos si es mejor invertir el orden, igual sï¿½ lo es. Una secuencia sigue hasta que uno da false, si se aï¿½aden mï¿½s hijos pues sigue hasta que o se quede sin hijos o uno de false.
+        foreach (Task c in hijos)
+        {
+            if (!c.run())
+                return false;
+        }
+
+        return true;
+    }
+
+}
+
+public class MonoC_ElegirPrioridad : Task
+{
+    public override void add_hijos()
+    {
+        // El orden IMPORTA: de mayor a menor prioridad.
+        hijos.Add(new MonoC_ElegirHuir());
+        hijos.Add(new MonoC_EjecutarOrdenIA());
+        hijos.Add(new MonoC_AvanzarBrasero());
+    }
+
+    public override bool run() // SELECTOR
+    {
         foreach (Task c in hijos)
         {
             if (c.run())
@@ -20,119 +44,135 @@ public class MonoC_Behaviour_Tree : Task //raiz
 
         return false;
     }
-
 }
 
-//----------------------------------------------------------------------------------
-//------------------------------
-// MOVIMIENTO DEL MONO
-//-----------------------------
 
-public class MonoC_Movimiento : Task
+public class MonoC_ElegirHuir : Task //Secuencia de huida.
 {
+    public override void add_hijos()
+    {
+        hijos.Add(new MonoC_ComprobarVidaBaja());
+        hijos.Add(new MonoC_Huir());
+    }
+
     public override bool run()
     {
-        /*Vector2Int random_ass_pos = new Vector2Int(7, 3);
-        unidad.MoverA(random_ass_pos);*/
-
-        RadioAccion radioAccion = CalcularDikstra();
-
-        Vector2Int destino = ObtenerCasillaMasAbajo(radioAccion, unidad.Posicion);
-        EjecutarMovimiento(destino, radioAccion);
-
+        foreach (Task c in hijos)
+        {
+            if (!c.run())
+                return false;
+        }
 
         return true;
     }
+}
 
-    private RadioAccion CalcularDikstra()
+public class MonoC_ComprobarVidaBaja : Task //Comprueba si su vida es igual o menor al 20% de su vida mï¿½xima.
+{
+    public override bool run()
     {
+        if (unidad == null)
+            return false;
+
+        int vidaMaxima = unidad.ObtenerVidaMax();
+
+        if (vidaMaxima <= 0)
+            return false;
+
+        return unidad.vida_actual <= vidaMaxima * 0.2f;
+    }
+}
+
+public class MonoC_Huir : Task //...Huye.
+{
+    public override bool run()
+    {
+        // Esta parte me va a dar pesadillas. Pero aï¿½n no. Aï¿½n no.
+
+        return false;
+    }
+}
+
+
+//------------------------------
+// CUMPLIR ï¿½RDENES DELA IA GENERAL
+//------------------------------
+
+public class MonoC_EjecutarOrdenIA : Task //Devuelve false hasta que tengamos ia general.
+{
+    public override bool run()
+    {
+        return false; //grillos
+    }
+}
+
+//------------------------------
+// AVANZAR HACIA EL BRASERO
+//------------------------------
+
+public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
+{
+    private readonly Vector2Int posicionBrasero = new Vector2Int(0, 0);
+
+    public override bool run()
+    {
+        if (unidad == null)
+            return true;
+
+        //Si ya estï¿½ en el brasero, no se mueve y devuelve true; asï¿½ el secuenciador no explota. Estar en el brasero directamente serï¿½ imposible cuando lo creemos, pero por ahora sirve.
+        if (unidad.Posicion == posicionBrasero)
+            return true;
+
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioActual = Dijkstra.CalcularRadio(
+        RadioAccion radioAccion = Dijkstra.CalcularRadio(
             gridDatos,
             unidad.Posicion,
             unidad,
             unidad.PuntosMovimiento
         );
 
-        return radioActual;
-    }
-
-    private Vector2Int ObtenerCasillaMasAbajo(RadioAccion radio, Vector2Int posicionActual)
-    {
-        Vector2Int mejorCasilla = default;
-        bool found = false;
-        int menorY = int.MaxValue;
-        int menorCosteEnEseY = int.MaxValue;
-
-        foreach (var par in radio.Costes)
-        {
-            Vector2Int pos = par.Key;
-            int coste = par.Value;
-
-            if (pos == posicionActual || coste <= 0)
-                continue;
-
-
-            if (!found || pos.y < menorY || (pos.y == menorY && coste < menorCosteEnEseY))
-            {
-                found = true;
-                menorY = pos.y;
-                menorCosteEnEseY = coste;
-                mejorCasilla = pos;
-            }
-        }
-
-        return mejorCasilla;
-    }
-
-    private bool EjecutarMovimiento(Vector2Int destino, RadioAccion radioActual)
-    {
-        Debug.Log("Destino: " + destino);
-        ControladorMovimiento controlador = unidad.controlador;
-        GridDatos gridDatos = controlador.ObtenerDatosGrid();
-
-        if (!radioActual.EsAlcanzable(destino))
-            return false;
+        if (radioAccion == null)
+            return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
-            destino,
-            unidad
+            posicionBrasero,
+            unidad,
+            CriterioTactico.EvitarEnemigos,
+            controlador.influenceMapManager
         );
 
-        if (camino == null || camino.Count - 1 <= 0)
-            return false;
+        if (camino == null || camino.Count < 2)
+            return true;
 
-        unidad.MoverA(destino);
-        bool puedeTomar = gridDatos.Puede_Tomar_Refineria(destino, TurnType.AI);
+        Vector2Int destino = unidad.Posicion;
 
-        return true;
-    }
-
-}
-
-public class MonoC_ElegirMoverse : Task
-{
-    public override void add_hijos()
-    {
-        hijos.Add(new MonoC_Movimiento());
-    }
-
-    public override bool run()
-    { //esto es un SELECTOR
-        foreach (Task c in hijos)
+        foreach (Vector2Int casilla in camino)
         {
-            if (c.run())
-                return true;
+            if (casilla == unidad.Posicion)
+                continue;
+
+            if (!radioAccion.EsAlcanzable(casilla))
+                break;
+
+            destino = casilla;
         }
 
-        return false;
+        if (destino == unidad.Posicion)
+            return true;
+
+        Debug.Log("Tropa avanza hacia el brasero: " + destino);
+
+        unidad.MoverA(destino);
+
+        return true;
+
+        //Estï¿½ todo puesto a true porque si este bicho devuelve false entonces nunca harï¿½ la comprobaciï¿½n de ataque despuï¿½s. Solo da false si unidad es null.
     }
 }
-
 //----------------------------------------------------------------------------------
 //------------------------------
 // ATAQUE DEL MONO
@@ -156,13 +196,8 @@ public class MonoC_Atacar : Task   //literalmente atacar
         int ataque_unidad = unidad.ObtenerAtaque();
 
 
-        foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador) // Esto es encontrar enemigo en el radio de ataque
-        {
-            if (u != null && radio_ataque.EsAlcanzable(u.Posicion))
-            {
-                u.PerderVida(ataque_unidad);
-            }
-        }
+
+        
         unidad_atacada = null;
         return true;
     }
@@ -186,23 +221,19 @@ public class MonoC_ComprobarEnemigosRango : Task
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        /*RadioAccion radio_ataque = Dijkstra.CalcularRadio(
+        RadioAccion radio_ataque = Dijkstra.CalcularRadio(
             gridDatos,
             unidad.Posicion,
             unidad,
             alcance_atacante
-        );*/
+        );
 
-
-        HashSet<Vector2Int> casillasEnRango = ObtenerRango(gridDatos, unidad.Posicion, alcance_atacante);
-
-        if (casillasEnRango.Count == 0)
+        if (radio_ataque == null)
             return false;
 
-       
         foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
         {
-            if (u != null && casillasEnRango.Contains(u.Posicion))
+            if (u != null && radio_ataque.EsAlcanzable(u.Posicion))
             {
                 SetUnidadAtacada(u);
                 return true;
@@ -212,15 +243,18 @@ public class MonoC_ComprobarEnemigosRango : Task
         return false; // no habia unidades en rango
     }
 
-    private HashSet<Vector2Int> ObtenerRango(GridDatos gridDatos, Vector2Int origen, int alcance)
+   private HashSet<Vector2Int> ObtenerRango(GridDatos gridDatos, Vector2Int origen, int alcance)
     {
         HashSet<Vector2Int> casillasValidas = new HashSet<Vector2Int>();
+        ControladorMovimiento controlador = unidad.controlador;
+        
+        
 
         Vector2Int[] direcciones = {
-        Vector2Int.up,
-        Vector2Int.down,
-        Vector2Int.left,
-        Vector2Int.right
+            Vector2Int.up,
+            Vector2Int.down,
+            Vector2Int.left,
+            Vector2Int.right
         };
 
         foreach (Vector2Int dir in direcciones)
@@ -236,12 +270,11 @@ public class MonoC_ComprobarEnemigosRango : Task
                 {
                     Vector2Int pos = centroFila + (perpendicular * lado);
 
-                    // IMPORTANTE: Cambia "EsPosicionValida" por el método real de tu clase GridDatos
-                    // (por ejemplo: gridDatos.DentroDeLimites(pos) o gridDatos.ObtenerCelda(pos) != null)
-                    if (gridDatos.EsPosicionValida(pos))
-                    {
+                    /* Si tienes acceso al gridManager, puedes usar su mÃ©todo GetTile:
+                    if (gridManager.GetTile(pos) != null)
+                     {
                         casillasValidas.Add(pos);
-                    }
+                     }*/
                 }
             }
         }

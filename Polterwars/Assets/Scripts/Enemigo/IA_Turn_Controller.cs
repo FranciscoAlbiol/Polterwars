@@ -15,18 +15,24 @@ public class IA_Turn_Controller : MonoBehaviour
 
         Task peon_BT = new Generic_Behaviour_Tree();
         Task aranya_BT = new Aranya_Behaviour_Tree();
+        Task bailarina_BT = new Bailarina_Behaviour_Tree();
+        Task mono_BT = new Bailarina_Behaviour_Tree();
 
         peon_BT.create_node();
         aranya_BT.create_node();
 
         behaviour_trees_database.Add(UnitType.Peon, peon_BT);
         behaviour_trees_database.Add(UnitType.Aranya, aranya_BT);
+        behaviour_trees_database.Add(UnitType.Bailarina, bailarina_BT);
+        behaviour_trees_database.Add(UnitType.Mono, mono_BT);
 
         //DEBUG: Crear unidades enemigas
         lista_unidades_IA = new List<Unidad>();
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
-        
+        //lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(30, 9), TurnType.AI));
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(35, 19), TurnType.AI));
+
         //Inicializar blackboard
         Blackboard.mat_manager = mat_manager;
         
