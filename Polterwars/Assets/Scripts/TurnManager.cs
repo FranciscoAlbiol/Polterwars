@@ -37,13 +37,8 @@ public class TurnManager : MonoBehaviour
     public event Action<TurnType, int> OnTurnChanged;
 
     private void Update(){
-        // Solo permitir finalizar el turno de la IA con Space
-        if (IsAITurn() && Input.GetKeyDown(KeyCode.Space))
-        {
-            textMeshPro.text = "La IA ha terminado su turno.";
-
-            EndTurn();
-        }
+      
+       
     }
 
     private void Awake()

@@ -51,31 +51,40 @@ public class IA_Turn_Controller : MonoBehaviour
     // Aquí ocurre la espera y luego se ejecuta tu lógica original
     private IEnumerator MakeActionWithDelay()
     {
-        
-        // Espera los segundos configurados en el Inspector
-        yield return new WaitForSeconds(retardoTurnoIA);
-
-        
-
-        Debug.Log("Cantidad de unidades IA: " + lista_unidades_IA.Count);
-
-        for (int i = 0; i < lista_unidades_IA.Count; i++)
+        for (int repeticion = 0; repeticion < 3; repeticion++)
         {
-            Debug.Log("Unidad en posición " + i + ": " +
+
+            // Espera los segundos configurados en el Inspector
+            yield return new WaitForSeconds(retardoTurnoIA);
+
+        
+
+            Debug.Log("Cantidad de unidades IA: " + lista_unidades_IA.Count);
+
+            for (int i = 0; i < lista_unidades_IA.Count; i++)
+            {
+                 Debug.Log("Unidad en posición " + i + ": " +
                 (lista_unidades_IA[i] == null ? "NULL" : lista_unidades_IA[i].name));
+            }
+
+            int index = 1;
+            Unidad unidad_aleatoria = lista_unidades_IA[index];
+
+            Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
+
+            unit_task.SetUnidad(unidad_aleatoria);
+            unit_task.run();
+
+            // EJEMPLO DE BLACKBOARD (es estatica)
+            Blackboard.EscribirBlackboard("prueba int", 2);
+            Blackboard.EscribirBlackboard("prueba Task", unit_task);
         }
 
-        int index = 1;
-        Unidad unidad_aleatoria = lista_unidades_IA[index];
-
-        Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
-
-        unit_task.SetUnidad(unidad_aleatoria);
-        unit_task.run();
-
-        // EJEMPLO DE BLACKBOARD (es estatica)
-        Blackboard.EscribirBlackboard("prueba int", 2);
-        Blackboard.EscribirBlackboard("prueba Task", unit_task);
+        if (TurnManager.Instance != null && TurnManager.Instance.IsAITurn())
+        {
+            TurnManager.Instance.textMeshPro.text = "La IA ha terminado su turno.";
+            TurnManager.Instance.EndTurn();
+        }
     }
 }
 
