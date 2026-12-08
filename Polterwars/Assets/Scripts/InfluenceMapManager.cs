@@ -6,6 +6,8 @@ using System.Collections;
 public class InfluenceMapManager : MonoBehaviour
 {
     [SerializeField] private GridManager gridManager;
+    [SerializeField] private NieblaManager nieblaManager;
+    public bool usarNieblaEnMapa = true;
 
     private const int MAX_INFLUENCE_DISTANCE = 4;
 
@@ -65,10 +67,50 @@ public class InfluenceMapManager : MonoBehaviour
         Debug.Log("UNIDADES ENCONTRADAS: " + units.Count);
 
         // Calcular la influencia de cada unidad
+        //foreach (Unidad unit in units)
+        //{
+        //    ApplyUnitInfluence(unit, tiles);
+        //    ApplyUnitVisibility(unit, tiles);
+        //}
+
+        // 1. Calcular primero la visibilidad de todas las unidades
         foreach (Unidad unit in units)
         {
-            ApplyUnitInfluence(unit, tiles);
             ApplyUnitVisibility(unit, tiles);
+        }
+
+        // 2. Actualizar NieblaManager con lo que ve la IA ahora mismo
+        if (nieblaManager != null)
+        {
+            nieblaManager.ActualizarNieblaYMemoria(aiVisibility);
+        }
+
+        // 3. Calcular la influencia propia de la IA (unidades reales de la IA)
+        foreach (Unidad unit in units)
+        {
+            if (unit.owner == TurnType.AI)
+            {
+                ApplyInfluenceFromSource(unit.Posicion, unit.ObtenerDatos().alcance, aiInfluence, tiles);
+            }
+        }
+
+        // 4. Calcular la influencia enemiga PERCIBIDA por la IA (visibles + memoria con confianza)
+        if (nieblaManager != null && usarNieblaEnMapa)
+        {
+            foreach (RegistroEnemigoMemoria contacto in nieblaManager.ObtenerContactosPercibidos())
+            {
+                ApplyInfluenceFromSource(contacto.posicion, contacto.fuerza * contacto.confianza, playerInfluence, tiles);
+            }
+        }
+        else
+        {
+            foreach (Unidad unit in units)
+            {
+                if (unit.owner == TurnType.Player)
+                {
+                    ApplyInfluenceFromSource(unit.Posicion, unit.ObtenerDatos().alcance, playerInfluence, tiles);
+                }
+            }
         }
 
         CalculateSecurityLimits();
@@ -77,6 +119,8 @@ public class InfluenceMapManager : MonoBehaviour
         CalculateNormalizedInfluenceMaps();
 
         VisualizarMapa();
+
+
     }
 
     private void ApplyUnitInfluence(Unidad unit, List<Tile> tiles)
@@ -119,6 +163,35 @@ public class InfluenceMapManager : MonoBehaviour
             else if (unit.owner == TurnType.AI)
             {
                 aiInfluence[tile] += influence;
+            }
+        }
+    }
+
+    private void ApplyInfluenceFromSource(
+        Vector2Int sourcePosition,
+        float force,
+        Dictionary<Tile, float> targetMap,
+        List<Tile> tiles)
+    {
+        foreach (Tile tile in tiles)
+        {
+            Vector2Int tilePosition = new Vector2Int(
+                Mathf.RoundToInt(tile.transform.position.x),
+                Mathf.RoundToInt(tile.transform.position.y)
+            );
+
+            // Distancia de Manhattan
+            int distance =
+                Mathf.Abs(sourcePosition.x - tilePosition.x) +
+                Mathf.Abs(sourcePosition.y - tilePosition.y);
+
+            // Fórmula de influencia
+            if (distance < MAX_INFLUENCE_DISTANCE)
+            {
+                float influence = force *
+                    (1f - (float)distance / MAX_INFLUENCE_DISTANCE);
+
+                targetMap[tile] += influence;
             }
         }
     }
