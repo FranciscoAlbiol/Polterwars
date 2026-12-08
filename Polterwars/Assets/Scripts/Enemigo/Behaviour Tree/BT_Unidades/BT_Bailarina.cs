@@ -31,6 +31,7 @@ public class Bailarina_ElegirPrioridad : Task
         // El orden IMPORTA: de mayor a menor prioridad.
         hijos.Add(new Bailarina_ElegirHuir());
         hijos.Add(new Bailarina_EjecutarOrdenIA());
+        hijos.Add(new Bailarina_ElegirAtacar());
         hijos.Add(new Bailarina_AvanzarBrasero());
     }
 
@@ -123,7 +124,6 @@ public class Bailarina_AvanzarBrasero : Task //Por ahora he puesto que el braser
         if (unidad == null)
             return true;
 
-        //Si ya est� en el brasero, no se mueve y devuelve true; as� el secuenciador no explota. Estar en el brasero directamente ser� imposible cuando lo creemos, pero por ahora sirve.
         if (unidad.Posicion == posicionBrasero)
             return true;
 
@@ -179,12 +179,6 @@ public class Bailarina_AvanzarBrasero : Task //Por ahora he puesto que el braser
 }
 
 
-//----------------------------------------------------------------------------------
-//------------------------------
-// ATAQUE DE LA BAILARINA
-//-----------------------------
-
-//* Si tengo a alguien al lado, le ataco
 
 public class Bailarina_Atacar : Task
 {
@@ -192,6 +186,8 @@ public class Bailarina_Atacar : Task
 
     public override bool run()
     {
+
+        Debug.Log("estoy atacando lmao");
         if (unidad == null || unidad_atacada == null)
         {
             Debug.LogError("No hay unidad para atacar");
@@ -221,15 +217,11 @@ public class Bailarina_Atacar : Task
                 return false;
 
             int alcance_atacante = unidad.ObtenerAlcance();
-            ControladorMovimiento controlador = unidad.controlador;
-            GridDatos gridDatos = controlador.ObtenerDatosGrid();
-
-            HashSet<Vector2Int> casillasEnRango = ObtenerRango(gridDatos, unidad.Posicion);
+            HashSet<Vector2Int> casillasEnRango = ObtenerRango(unidad.Posicion, alcance_atacante);
 
             if (casillasEnRango.Count == 0)
                 return false;
 
-            // Buscamos si alguna unidad del jugador está en alguna de esas 8 casillas
             foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
             {
                 if (u != null && casillasEnRango.Contains(u.Posicion))
@@ -239,29 +231,22 @@ public class Bailarina_Atacar : Task
                 }
             }
 
-            return false; // no habia unidades en rango
+            return false;
         }
 
 
-        private HashSet<Vector2Int> ObtenerRango(GridDatos gridDatos, Vector2Int origen)
+        private HashSet<Vector2Int> ObtenerRango(Vector2Int origen, int alcance)
         {
             HashSet<Vector2Int> casillasValidas = new HashSet<Vector2Int>();
 
-            for (int x = -1; x <= 1; x++)
+            for (int x = -alcance; x <= alcance; x++)
             {
-                for (int y = -1; y <= 1; y++)
-                { // Saltamos la casilla (0, 0) porque es donde está el propio enemigo
-
+                for (int y = -alcance; y <= alcance; y++)
+                {
                     if (x == 0 && y == 0)
                         continue;
 
-                    Vector2Int pos = origen + new Vector2Int(x, y);
-
-                    // Ajusta "EsPosicionValida" al método que uses en tu GridDatos
-                    /*if (gridDatos.EsPosicionValida(pos))
-                    {
-                        casillasValidas.Add(pos);
-                    }*/
+                    casillasValidas.Add(origen + new Vector2Int(x, y));
                 }
             }
 
@@ -286,7 +271,6 @@ public class Bailarina_Atacar : Task
             nodoAtacar = new Bailarina_Atacar();
             var comprobarEnemigos = new Bailarina_ComprobarEnemigosRango(nodoAtacar);
 
-            // El orden importa: primero comprobar, luego atacar
             hijos.Add(comprobarEnemigos);
             hijos.Add(nodoAtacar);
         }
@@ -295,8 +279,9 @@ public class Bailarina_Atacar : Task
         {
             foreach (Task c in hijos)
             {
+                c.unidad = this.unidad;
                 if (!c.run())
-                    return false; // Si alguna condicion o accion falla, corta la secuencia
+                    return false;
             }
 
             return true;

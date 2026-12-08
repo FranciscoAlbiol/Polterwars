@@ -16,7 +16,7 @@ MonoBehaviour:
   imagen: {fileID: -3275164377506620976, guid: c273da42b75e78b4e89fd26e1676cede, type: 3}
   puntos_movimiento: 4
   alcance: 3
-  ataque: 0
+  ataque: 4
   visibilidad: 3
   vida_max: 7
   coste_almas: 400

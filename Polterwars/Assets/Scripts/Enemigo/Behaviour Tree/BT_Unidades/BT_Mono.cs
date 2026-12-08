@@ -31,6 +31,7 @@ public class MonoC_ElegirPrioridad : Task
         // El orden IMPORTA: de mayor a menor prioridad.
         hijos.Add(new MonoC_ElegirHuir());
         hijos.Add(new MonoC_EjecutarOrdenIA());
+        hijos.Add(new MonoC_ElegirAtacar());
         hijos.Add(new MonoC_AvanzarBrasero());
     }
 
@@ -182,10 +183,14 @@ public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero se
 
 public class MonoC_Atacar : Task   //literalmente atacar
 {
+
     public Unidad unidad_atacada = null;
 
     public override bool run()
     {
+
+        Debug.Log("Voy a atacar lmao");
+
         if (unidad == null || unidad_atacada == null)
         {
             Debug.LogError("No hay unidad para atacar");

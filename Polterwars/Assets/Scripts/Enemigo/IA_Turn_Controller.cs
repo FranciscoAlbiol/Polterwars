@@ -20,6 +20,8 @@ public class IA_Turn_Controller : MonoBehaviour
 
         peon_BT.create_node();
         aranya_BT.create_node();
+        bailarina_BT.create_node();
+        mono_BT.create_node();
 
         behaviour_trees_database.Add(UnitType.Peon, peon_BT);
         behaviour_trees_database.Add(UnitType.Aranya, aranya_BT);
@@ -30,8 +32,8 @@ public class IA_Turn_Controller : MonoBehaviour
         lista_unidades_IA = new List<Unidad>();
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
         //lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(30, 9), TurnType.AI));
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(35, 19), TurnType.AI));
+        //lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(30, 9), TurnType.AI));
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(30, 9), TurnType.AI));
 
         //Inicializar blackboard
         Blackboard.mat_manager = mat_manager;
