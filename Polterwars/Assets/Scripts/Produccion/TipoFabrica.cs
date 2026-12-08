@@ -2,5 +2,6 @@ public enum TipoFabrica
 {
     RelojAveriado,
     CarpaFeria,
-    MaquinaCoser
+    MaquinaCoser,
+    Brasero
 }

@@ -16,7 +16,8 @@ public class GestorUnidades : MonoBehaviour
         CrearUnidad(UnitType.Peon, new Vector2Int(1, 1), TurnType.Player);
         CrearUnidad(UnitType.Barquito, new Vector2Int(3, 6), TurnType.Player);
         CrearUnidad(UnitType.Explorador, new Vector2Int(5, 1), TurnType.Player);
-        
+
+
         Debug.Log("Unidades creadas: " + unidades.Count);
 
         influenceMapManager.SuscribirUnidades();
@@ -29,10 +30,21 @@ public class GestorUnidades : MonoBehaviour
         if (tile == null || tile.taken)
             return null;
 
+        //Unidad nuevaUnidad = Instantiate(prefabUnidad);
+
+        //nuevaUnidad.Configurar(tipo, posicion, duenyo);
+        //unidades.Add(nuevaUnidad);
         Unidad nuevaUnidad = Instantiate(prefabUnidad);
 
         nuevaUnidad.Configurar(tipo, posicion, duenyo);
-        unidades.Add(nuevaUnidad);
+
+        // Suscribir la unidad al evento de movimiento
+        if (influenceMapManager != null)
+        {
+            influenceMapManager.SuscribirUnidad(nuevaUnidad);
+        }
+
+unidades.Add(nuevaUnidad);
 
         Debug.Log(
             "Unidad creada: " + tipo +
@@ -41,8 +53,14 @@ public class GestorUnidades : MonoBehaviour
 
         grid_manager.Ocupar_Posicion(posicion);
 
-        if(duenyo == TurnType.Player) 
+        if(duenyo == TurnType.Player)
             GameManager.gameManager.add_unidades_jugador(nuevaUnidad);
+
+        // Actualizar el mapa de influencia
+        if (influenceMapManager != null)
+        {
+            influenceMapManager.RecalculateInfluenceMap();
+        }
 
         return nuevaUnidad;
     }

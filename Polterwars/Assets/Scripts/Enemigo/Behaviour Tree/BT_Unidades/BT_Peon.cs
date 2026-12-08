@@ -95,7 +95,9 @@ public class Peon_Movimiento : Task
             gridDatos,
             unidad.Posicion,
             destino,
-            unidad
+            unidad,
+            CriterioTactico.EvitarEnemigos,
+            controlador.influenceMapManager
         );
 
         if (camino == null || camino.Count - 1 <= 0)
@@ -109,7 +111,7 @@ public class Peon_Movimiento : Task
 
 }
 
-public class Peon_ElegirMoverse : Task 
+public class Peon_ElegirMoverse : Task
 {
     public override void add_hijos() {
         hijos.Add(new Peon_Movimiento());

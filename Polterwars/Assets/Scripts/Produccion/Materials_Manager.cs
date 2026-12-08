@@ -1,11 +1,17 @@
 using UnityEngine;
 using System.Collections.Generic;
+using TMPro;
 
 public class Materials_Manager : MonoBehaviour
 {
+    [SerializeField] private TextMeshProUGUI texto_madera;
+    [SerializeField] private TextMeshProUGUI texto_hojalata;
+    [SerializeField] private TextMeshProUGUI texto_algodon;
 
     public Dictionary<Tipos_Material, int> materiales_jugador;
     public Dictionary<Tipos_Material, int> materiales_IA;
+
+    private Dictionary<Tipos_Material, TextMeshProUGUI> material_texto;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -20,10 +26,16 @@ public class Materials_Manager : MonoBehaviour
     }
 
     private void Inicializar_Listas() {
+        //UI
+        material_texto = new Dictionary<Tipos_Material, TextMeshProUGUI>();
+        material_texto.Add(Tipos_Material.Madera, texto_madera);
+        material_texto.Add(Tipos_Material.Hojalata, texto_hojalata);
+        material_texto.Add(Tipos_Material.Algodon, texto_algodon);
+        
         materiales_jugador = new Dictionary<Tipos_Material, int>();
-        materiales_jugador.Add(Tipos_Material.Madera, 1000);
-        materiales_jugador.Add(Tipos_Material.Hojalata, 1000);
-        materiales_jugador.Add(Tipos_Material.Algodon, 1000);
+        materiales_jugador.Add(Tipos_Material.Madera, 0);   dar_materiales(1000, Tipos_Material.Madera, TurnType.Player);
+        materiales_jugador.Add(Tipos_Material.Hojalata, 0); dar_materiales(1000, Tipos_Material.Hojalata, TurnType.Player);
+        materiales_jugador.Add(Tipos_Material.Algodon, 0);  dar_materiales(1000, Tipos_Material.Algodon, TurnType.Player);
         materiales_jugador.Add(Tipos_Material.Almas, 1000);
 
         materiales_IA = new Dictionary<Tipos_Material, int>();
@@ -38,6 +50,10 @@ public class Materials_Manager : MonoBehaviour
         if(jugador == TurnType.Player) {
             materiales_jugador[material] += cantidad;
             print("Material añadido a jugador\n Tiene " + materiales_jugador[material]);
+
+            if (material != Tipos_Material.Almas){ //faltaba esto y daba error
+                material_texto[material].text = materiales_jugador[material].ToString();
+            }
         }
         else {
             materiales_IA[material] += cantidad;
@@ -60,9 +76,12 @@ public class Materials_Manager : MonoBehaviour
         if (!TieneMateriales(cantidad, material, jugador))
             return;
 
-        if (jugador == TurnType.Player)
+        if (jugador == TurnType.Player){
             materiales_jugador[material] -= cantidad;
-
+            print("Material quitado a jugador. Tiene " + materiales_jugador[material]);
+            if(material != Tipos_Material.Almas)
+                material_texto[material].text = materiales_jugador[material].ToString();
+        }
         else if (jugador == TurnType.AI)
             materiales_IA[material] -= cantidad;
     }

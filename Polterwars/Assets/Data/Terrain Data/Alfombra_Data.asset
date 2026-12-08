@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d51bfe554b6df84599f48e0e01b1636, type: 3}
   m_Name: Alfombra_Data
   m_EditorClassIdentifier: Assembly-CSharp::TerrainData
-  tipo: 0
-  color_normal: {r: 0.44705883, g: 0.7137255, b: 0.3882353, a: 1}
-  color_offset: {r: 0.44705883, g: 0.7137255, b: 0.3882353, a: 1}
+  tipo: 1
+  color_normal: {r: 1, g: 0.87551826, b: 0.13396227, a: 1}
+  color_offset: {r: 0.9169811, g: 0.69326705, b: 0.15744391, a: 1}

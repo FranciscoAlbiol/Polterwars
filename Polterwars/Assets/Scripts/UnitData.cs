@@ -24,6 +24,7 @@ public class UnitData : ScriptableObject
     public int puntos_movimiento;
     public int alcance; //Para el mapa de influencia + ataque
     public int ataque;
+    public int visibilidad; //Para el mapa de influencia de visibilidad
     public int vida_max = 5;
 
     [Header("Coste de fabricacion")]
