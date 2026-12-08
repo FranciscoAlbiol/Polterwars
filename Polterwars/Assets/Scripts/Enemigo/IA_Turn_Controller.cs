@@ -37,6 +37,7 @@ public class IA_Turn_Controller : MonoBehaviour
     private void UpdateBlackboard() {
         Blackboard.mat_manager = mat_manager;
         Blackboard.influence_map = FindObjectOfType<InfluenceMapManager>();
+        Blackboard.grid_manager = FindObjectOfType<GridManager>();
         Blackboard.gestor_unidades = gestorUnidades;
     }
 

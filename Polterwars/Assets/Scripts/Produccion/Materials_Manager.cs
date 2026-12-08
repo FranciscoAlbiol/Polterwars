@@ -60,6 +60,16 @@ public class Materials_Manager : MonoBehaviour
         }
     }
 
+    public int ComprobarCantidadMateriales(Tipos_Material material, TurnType jugador) {
+        if (jugador == TurnType.Player)
+            return materiales_jugador[material];
+
+        if (jugador == TurnType.AI)
+            return materiales_IA[material];
+        
+        return -1;
+    }
+
     public bool TieneMateriales(int cantidad, Tipos_Material material, TurnType jugador)
     {
         if (jugador == TurnType.Player)
