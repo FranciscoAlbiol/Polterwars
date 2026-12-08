@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Grid.unity
     guid: 0c70e763881989c439bae31954c01ae5
+  - enabled: 1
+    path: Assets/Scenes/PantallaFinal.unity
+    guid: 6b6e73703a144e14eb2bc3b3c6edfdeb
   - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
