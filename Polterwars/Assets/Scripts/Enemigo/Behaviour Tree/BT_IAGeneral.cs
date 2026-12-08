@@ -32,7 +32,7 @@ public class General_Economia : Task //Raiz de ECONOMIA
     public override void add_hijos()
     {
         hijos.Add(new General_SeNecesitanMateriales());
-        hijos.Add(new General_ConstruirFabrica());
+        hijos.Add(new General_GestionProduccion());
     }
 
     public override bool run()
@@ -176,60 +176,175 @@ public class General_BuscarRefinerias : Task
     }
 }
 
-
-public class General_ConstruirFabrica : Task
+public class General_GestionProduccion : Task
 {
-    /*
-    public enum TipoFabrica
+    public override void add_hijos()
     {
-        RelojAveriado,
-        CarpaFeria,
-        MaquinaCoser,
-        Brasero
+        hijos.Add(new General_CrearUnidad());
+        hijos.Add(new General_ConstruirFabrica());
     }
-    */
 
     public override bool run()
     {
-        //elige una tile (de momento se la voy a dar para como. asegurarme de que funciona lo basico)
-        //intenta construir una fabrica
-        Debug.Log("IA INTENTANDO CONSTRUIR UNA FABRICA");
-        
-        //si no tiene los materiales: return false
-        //si la consigue construir: return true
-        //return Blackboard.gestor_fabricas.ConstruirFabrica(TipoFabrica.RelojAveriado, new Vector2Int(7, 5), TurnType.AI);
+        foreach (Task c in hijos)
+        {
+            if (c.run())
+                return true;
+        }
 
-        //DEBUG
-        Blackboard.gestor_fabricas.ConstruirFabrica(TipoFabrica.RelojAveriado, new Vector2Int(7, 5), TurnType.AI);
-        Task prueba = new General_CrearUnidad();
-        prueba.run();
+        return false; // Ninguno pudo ejecutarse
+    }
+}
 
-        return true;
-        
+
+public class General_ConstruirFabrica : Task
+{
+    public override bool run()
+    {
+        if (Blackboard.gestor_fabricas == null)
+            return false;
+
+        List<TipoFabrica> fabricasDeseadas = ObtenerPrioridadesFabricas(Blackboard.estado_actual);
+
+        foreach (TipoFabrica tipoFabrica in fabricasDeseadas)
+        {
+            if (!TieneFabricaPropia(tipoFabrica))
+            {
+                Vector2Int tileObjetivo = ElegirTileParaFabrica(tipoFabrica);
+                bool construida = Blackboard.gestor_fabricas.ConstruirFabrica(tipoFabrica, tileObjetivo, TurnType.AI);
+
+                if (construida)
+                {
+                    Debug.Log($"IA construyó fábrica: {tipoFabrica} en {tileObjetivo}");
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private List<TipoFabrica> ObtenerPrioridadesFabricas(Estados_IAGeneral estado)
+    {
+        switch (estado)
+        {
+            case Estados_IAGeneral.Economia:
+                return new List<TipoFabrica> { TipoFabrica.RelojAveriado };
+
+            case Estados_IAGeneral.Ataque:
+                return new List<TipoFabrica> { TipoFabrica.CarpaFeria, TipoFabrica.MaquinaCoser };
+
+            case Estados_IAGeneral.Defensa:
+                return new List<TipoFabrica> { TipoFabrica.MaquinaCoser };
+
+            default:
+                return new List<TipoFabrica>();
+        }
+    }
+
+    private bool TieneFabricaPropia(TipoFabrica tipo)
+    {
+        if (Blackboard.gestor_fabricas.fabricas == null)
+            return false;
+
+        foreach (var fabrica in Blackboard.gestor_fabricas.fabricas)
+        {
+            if (fabrica == null)
+                continue;
+
+            if (fabrica.owner == TurnType.AI && fabrica.Tipo == tipo)
+                return true;
+        }
+
+        return false;
+    }
+
+    private Vector2Int ElegirTileParaFabrica(TipoFabrica tipo)
+    {
+        // De momento un tile fijo de prueba; luego puedes buscar una casilla libre cerca del brasero/base
+        return new Vector2Int(7, 5);
     }
 }
 
 public class General_CrearUnidad : Task
 {
-    public override bool run() {
-        FabricaData datos_fabrica = null;
-        Fabrica fabrica_actual = null;
+    public override bool run()
+    {
+        if (Blackboard.gestor_fabricas == null ||
+            Blackboard.gestor_fabricas.fabricas == null ||
+            Blackboard.gestor_unidades == null)
+        {
+            return false;
+        }
 
-        foreach (Fabrica fabrica in Blackboard.gestor_fabricas.fabricas) {
-            if(fabrica.owner == TurnType.AI) {
-                datos_fabrica = fabrica.ObtenerDatos();
-                fabrica_actual = fabrica;
-                break;
+        List<UnitType> prioridades = ObtenerPrioridadesUnidades(Blackboard.estado_actual);
+
+        // 1. Intentar crear según la prioridad del estado actual
+        foreach (UnitType tipoDeseado in prioridades)
+        {
+            if (IntentarCrearEnFabricaCompatible(tipoDeseado))
+                return true;
+        }
+
+        // 2. Fallback: intentar crear un Peón si ninguna de las anteriores pudo hacerse
+        return IntentarCrearEnFabricaCompatible(UnitType.Peon);
+    }
+
+    private List<UnitType> ObtenerPrioridadesUnidades(Estados_IAGeneral estado)
+    {
+        switch (estado)
+        {
+            case Estados_IAGeneral.Economia:
+                return new List<UnitType> { UnitType.Aranya, UnitType.Explorador };
+
+            case Estados_IAGeneral.Ataque:
+                return new List<UnitType> { UnitType.Vudu, UnitType.Oso, UnitType.Bailarina, UnitType.Mono };
+
+            case Estados_IAGeneral.Defensa:
+                return new List<UnitType> { UnitType.Oso, UnitType.Mono, UnitType.Bailarina };
+
+            default:
+                return new List<UnitType> { UnitType.Peon };
+        }
+    }
+
+    private bool IntentarCrearEnFabricaCompatible(UnitType tipoUnidad)
+    {
+        foreach (Fabrica fabrica in Blackboard.gestor_fabricas.fabricas)
+        {
+            if (fabrica == null || fabrica.owner != TurnType.AI)
+                continue;
+
+            FabricaData datos = fabrica.ObtenerDatos();
+            if (datos == null || datos.unidades_fabricables == null)
+                continue;
+
+            if (!ContieneUnidad(datos.unidades_fabricables, tipoUnidad))
+                continue;
+
+            // Si tienes un método para comprobar materiales/coste antes, puedes llamarlo aquí:
+            // if (!Blackboard.mat_manager.TieneCosteParaUnidad(tipoUnidad, TurnType.AI)) continue;
+
+            Vector2Int posicionSpawn = fabrica.posicion + new Vector2Int(1, 0);
+            bool creada = Blackboard.gestor_unidades.CrearUnidad(tipoUnidad, posicionSpawn, TurnType.AI);
+
+            if (creada)
+            {
+                Debug.Log($"IA creó {tipoUnidad} desde {fabrica.name} en {posicionSpawn}");
+                return true;
             }
         }
 
-        UnitType[] lista_unidades_fabrica = datos_fabrica.unidades_fabricables;
-
-        //a la hora de crear las unidades, tendra que mirar si tiene posiciones disponibles alrededor (eso ya lo hace creo la fabrica al crearlas (will check)) 
-        Blackboard.gestor_unidades.CrearUnidad(lista_unidades_fabrica[0], fabrica_actual.posicion + new Vector2Int(1,0), TurnType.AI);
-
-        return true;
+        return false;
     }
-    
-}
 
+    private bool ContieneUnidad(UnitType[] fabricables, UnitType objetivo)
+    {
+        for (int i = 0; i < fabricables.Length; i++)
+        {
+            if (fabricables[i] == objetivo)
+                return true;
+        }
+        return false;
+    }
+}
