@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 using System.Collections.Generic;
 
 public class IA_Turn_Controller : MonoBehaviour
@@ -6,6 +7,7 @@ public class IA_Turn_Controller : MonoBehaviour
     private Dictionary<UnitType, Task> behaviour_trees_database;
     [SerializeField] GestorUnidades gestorUnidades;
     [SerializeField] Materials_Manager mat_manager;
+    [SerializeField] private float retardoTurnoIA = 1.5f;
     private List<Unidad> lista_unidades_IA;
 
     void Start()
@@ -40,9 +42,21 @@ public class IA_Turn_Controller : MonoBehaviour
         
     }
 
-    public void make_action() {
-        //AHORA MISMO LO HACE ALEATORIAMENTE, LA IDEA ES QUE LA IA GENERAL SEPA QUE ES MEJOR MOVER
-        //int index = Random.Range(0, lista_unidades_IA.Count -1);
+    public void make_action()
+    {
+        
+        StartCoroutine(MakeActionWithDelay());
+    }
+
+    // Aquí ocurre la espera y luego se ejecuta tu lógica original
+    private IEnumerator MakeActionWithDelay()
+    {
+        
+        // Espera los segundos configurados en el Inspector
+        yield return new WaitForSeconds(retardoTurnoIA);
+
+        
+
         Debug.Log("Cantidad de unidades IA: " + lista_unidades_IA.Count);
 
         for (int i = 0; i < lista_unidades_IA.Count; i++)
@@ -54,17 +68,14 @@ public class IA_Turn_Controller : MonoBehaviour
         int index = 1;
         Unidad unidad_aleatoria = lista_unidades_IA[index];
 
-        print("thinking about my next move. one moment./");
-        
         Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
 
-        unit_task.SetUnidad(unidad_aleatoria); //de esta manera, obtiene los datos de esa unidad en concreto. 
+        unit_task.SetUnidad(unidad_aleatoria);
         unit_task.run();
 
-        print("y'all just pawns to me.");
-
-        //EJEMPLO DE BLACKBOARD (es estatica)
+        // EJEMPLO DE BLACKBOARD (es estatica)
         Blackboard.EscribirBlackboard("prueba int", 2);
         Blackboard.EscribirBlackboard("prueba Task", unit_task);
     }
 }
+
