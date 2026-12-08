@@ -6,12 +6,22 @@ using System.Collections;
 public class InfluenceMapManager : MonoBehaviour
 {
     [SerializeField] private GridManager gridManager;
+    [SerializeField] private NieblaManager nieblaManager;
+    public bool usarNieblaEnMapa = true;
 
     private const int MAX_INFLUENCE_DISTANCE = 4;
 
     // Mapas de influencia de seguridad
     private Dictionary<Tile, float> playerInfluence;
     private Dictionary<Tile, float> aiInfluence;
+
+    // Mapas de influencia normalizada
+    private Dictionary<Tile, float> playerInfluenceNormalized;
+    private Dictionary<Tile, float> aiInfluenceNormalized;
+
+    // Mapas de diferencia y tensión normalizadas
+    private Dictionary<Tile, float> influenceDifferenceNormalized;
+    private Dictionary<Tile, float> influenceTensionNormalized;
 
     // Mapas de influencia de visibilidad
     private Dictionary<Tile, float> playerVisibility;
@@ -29,6 +39,10 @@ public class InfluenceMapManager : MonoBehaviour
     {
         playerInfluence = new Dictionary<Tile, float>();
         aiInfluence = new Dictionary<Tile, float>();
+        playerInfluenceNormalized = new Dictionary<Tile, float>();
+        aiInfluenceNormalized = new Dictionary<Tile, float>();
+        influenceDifferenceNormalized = new Dictionary<Tile, float>();
+        influenceTensionNormalized = new Dictionary<Tile, float>();
         playerVisibility = new Dictionary<Tile, float>();
         aiVisibility = new Dictionary<Tile, float>();
 
@@ -53,15 +67,60 @@ public class InfluenceMapManager : MonoBehaviour
         Debug.Log("UNIDADES ENCONTRADAS: " + units.Count);
 
         // Calcular la influencia de cada unidad
+        //foreach (Unidad unit in units)
+        //{
+        //    ApplyUnitInfluence(unit, tiles);
+        //    ApplyUnitVisibility(unit, tiles);
+        //}
+
+        // 1. Calcular primero la visibilidad de todas las unidades
         foreach (Unidad unit in units)
         {
-            ApplyUnitInfluence(unit, tiles);
             ApplyUnitVisibility(unit, tiles);
+        }
+
+        // 2. Actualizar NieblaManager con lo que ve la IA ahora mismo
+        if (nieblaManager != null)
+        {
+            nieblaManager.ActualizarNieblaYMemoria(aiVisibility);
+        }
+
+        // 3. Calcular la influencia propia de la IA (unidades reales de la IA)
+        foreach (Unidad unit in units)
+        {
+            if (unit.owner == TurnType.AI)
+            {
+                ApplyInfluenceFromSource(unit.Posicion, unit.ObtenerDatos().alcance, aiInfluence, tiles);
+            }
+        }
+
+        // 4. Calcular la influencia enemiga PERCIBIDA por la IA (visibles + memoria con confianza)
+        if (nieblaManager != null && usarNieblaEnMapa)
+        {
+            foreach (RegistroEnemigoMemoria contacto in nieblaManager.ObtenerContactosPercibidos())
+            {
+                ApplyInfluenceFromSource(contacto.posicion, contacto.fuerza * contacto.confianza, playerInfluence, tiles);
+            }
+        }
+        else
+        {
+            foreach (Unidad unit in units)
+            {
+                if (unit.owner == TurnType.Player)
+                {
+                    ApplyInfluenceFromSource(unit.Posicion, unit.ObtenerDatos().alcance, playerInfluence, tiles);
+                }
+            }
         }
 
         CalculateSecurityLimits();
         //MostrarResultadosVisibilidad();
+
+        CalculateNormalizedInfluenceMaps();
+
         VisualizarMapa();
+
+
     }
 
     private void ApplyUnitInfluence(Unidad unit, List<Tile> tiles)
@@ -104,6 +163,35 @@ public class InfluenceMapManager : MonoBehaviour
             else if (unit.owner == TurnType.AI)
             {
                 aiInfluence[tile] += influence;
+            }
+        }
+    }
+
+    private void ApplyInfluenceFromSource(
+        Vector2Int sourcePosition,
+        float force,
+        Dictionary<Tile, float> targetMap,
+        List<Tile> tiles)
+    {
+        foreach (Tile tile in tiles)
+        {
+            Vector2Int tilePosition = new Vector2Int(
+                Mathf.RoundToInt(tile.transform.position.x),
+                Mathf.RoundToInt(tile.transform.position.y)
+            );
+
+            // Distancia de Manhattan
+            int distance =
+                Mathf.Abs(sourcePosition.x - tilePosition.x) +
+                Mathf.Abs(sourcePosition.y - tilePosition.y);
+
+            // Fórmula de influencia
+            if (distance < MAX_INFLUENCE_DISTANCE)
+            {
+                float influence = force *
+                    (1f - (float)distance / MAX_INFLUENCE_DISTANCE);
+
+                targetMap[tile] += influence;
             }
         }
     }
@@ -204,6 +292,38 @@ public class InfluenceMapManager : MonoBehaviour
         return aiInfluence[tile];
     }
 
+    public float GetPlayerInfluenceNormalized(Tile tile)
+    {
+        if (tile == null || !playerInfluenceNormalized.ContainsKey(tile))
+            return 0f;
+
+        return playerInfluenceNormalized[tile];
+    }
+
+    public float GetAIInfluenceNormalized(Tile tile)
+    {
+        if (tile == null || !aiInfluenceNormalized.ContainsKey(tile))
+            return 0f;
+
+        return aiInfluenceNormalized[tile];
+    }
+
+    public float GetInfluenceDifferenceNormalized(Tile tile)
+    {
+        if (tile == null || !influenceDifferenceNormalized.ContainsKey(tile))
+            return 0.5f;
+
+        return influenceDifferenceNormalized[tile];
+    }
+
+    public float GetInfluenceTensionNormalized(Tile tile)
+    {
+        if (tile == null || !influenceTensionNormalized.ContainsKey(tile))
+            return 0f;
+
+        return influenceTensionNormalized[tile];
+    }
+
     private void VisualizarMapa()
     {
         foreach (Tile tile in gridManager.GetAllTiles())
@@ -300,4 +420,78 @@ public class InfluenceMapManager : MonoBehaviour
 
         Debug.Log("=========================================");
     }
+
+
+    private void CalculateNormalizedInfluenceMaps()
+    {
+        Dictionary<Tile, float> differenceMap =
+            new Dictionary<Tile, float>();
+
+        Dictionary<Tile, float> tensionMap =
+            new Dictionary<Tile, float>();
+
+        foreach (Tile tile in gridManager.GetAllTiles())
+        {
+            float player = playerInfluence[tile];
+            float ai = aiInfluence[tile];
+
+            // Diferencia: IA menos jugador.
+            differenceMap[tile] = ai - player;
+
+            // Tensión: suma de ambas influencias.
+            tensionMap[tile] = ai + player;
+        }
+
+        NormalizeMap(playerInfluence, playerInfluenceNormalized, 0f);
+        NormalizeMap(aiInfluence, aiInfluenceNormalized, 0f);
+
+        NormalizeMap(
+            differenceMap,
+            influenceDifferenceNormalized,
+            0.5f
+        );
+
+        NormalizeMap(
+            tensionMap,
+            influenceTensionNormalized,
+            0f
+        );
+    }
+
+
+    private void NormalizeMap(
+        Dictionary<Tile, float> original,
+        Dictionary<Tile, float> normalized,
+        float defaultValue)
+    {
+        float min = float.MaxValue;
+        float max = float.MinValue;
+
+        foreach (float value in original.Values)
+        {
+            min = Mathf.Min(min, value);
+            max = Mathf.Max(max, value);
+        }
+
+        if (original.Count == 0)
+            return;
+
+        foreach (KeyValuePair<Tile, float> entry in original)
+        {
+            float result;
+
+            if (Mathf.Approximately(min, max))
+            {
+                result = defaultValue;
+            }
+            else
+            {
+                result = Mathf.InverseLerp(min, max, entry.Value);
+            }
+
+            normalized[entry.Key] = result;
+        }
+    }
+
+
 }
