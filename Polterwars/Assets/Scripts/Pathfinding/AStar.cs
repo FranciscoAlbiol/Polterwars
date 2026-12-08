@@ -3,6 +3,9 @@ using UnityEngine;
 
 public static class AStar
 {
+
+    private const float PESO_TERRENO = 1f;//Luego se podran personalizar para cada unidad
+    private const float PESO_TACTICO = 4f;//Luego se podran personalizar para cada unidad
     public static List<Vector2Int> CalcularCamino(
         GridDatos grid,
         Vector2Int origen,
@@ -86,7 +89,13 @@ public static class AStar
                         );
                     }
 
-                    float nuevoCoste = costes[actual] + costeMovimiento + costeTactico;
+                    float costeTerreno = costeMovimiento / 3f; //normalizar terreno
+
+                    float costeCasilla =
+                        PESO_TERRENO * costeTerreno +
+                        PESO_TACTICO * costeTactico; //multiplicar por pesos
+
+                    float nuevoCoste = costes[actual] + costeCasilla;
                     //coste tactico
 
                     if (!costes.ContainsKey(posicionVecina) ||
@@ -107,12 +116,14 @@ public static class AStar
         return new List<Vector2Int>();
     }
 
-    private static int CalcularHeuristica(
-        Vector2Int actual,
-        Vector2Int destino)
+    private static float CalcularHeuristica(
+    Vector2Int actual,
+    Vector2Int destino)
     {
-        return Mathf.Abs(actual.x - destino.x) +
-               Mathf.Abs(actual.y - destino.y);
+        return (
+            Mathf.Abs(actual.x - destino.x) +
+            Mathf.Abs(actual.y - destino.y)
+        ) / 3f; //para que no sobrestime el coste total porque lo hemos normalizado
     }
 
     private static List<Vector2Int> ReconstruirCamino(
