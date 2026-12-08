@@ -1,18 +1,22 @@
+
+using UnityEngine;
 public enum CriterioTactico
 {
     Ninguno,
     EvitarEnemigos,
     BuscarAliados,
     ValorarAmbos,
+    Tension
 }
 
 public static class TacticalPathfinding
 {
+
     public static float CalcularCosteTactico(
-    Tile tile,
-    Unidad unidad,
-    CriterioTactico criterio,
-    InfluenceMapManager influenceMap)
+        Tile tile,
+        Unidad unidad,
+        CriterioTactico criterio,
+        InfluenceMapManager influenceMap)
     {
         if (tile == null || unidad == null || influenceMap == null)
             return 0f;
@@ -22,18 +26,14 @@ public static class TacticalPathfinding
 
         if (unidad.owner == TurnType.AI)
         {
-            influenciaEnemiga = influenceMap.GetPlayerInfluence(tile);
-            influenciaAliada = influenceMap.GetAIInfluence(tile);
+            influenciaEnemiga = influenceMap.GetPlayerInfluenceNormalized(tile);
+            influenciaAliada = influenceMap.GetAIInfluenceNormalized(tile);
         }
         else
         {
-            influenciaEnemiga = influenceMap.GetAIInfluence(tile);
-            influenciaAliada = influenceMap.GetPlayerInfluence(tile);
+            influenciaEnemiga = influenceMap.GetAIInfluenceNormalized(tile);
+            influenciaAliada = influenceMap.GetPlayerInfluenceNormalized(tile);
         }
-
-        // Normalizamos ambas influencias a valores entre 0 y 1.
-        float peligro = influenciaEnemiga / (1f + influenciaEnemiga);
-        float apoyo = 1f / (1f + influenciaAliada);
 
         switch (criterio)
         {
@@ -41,16 +41,28 @@ public static class TacticalPathfinding
                 return 0f;
 
             case CriterioTactico.EvitarEnemigos:
-                return peligro;
+                return influenciaEnemiga;
 
             case CriterioTactico.BuscarAliados:
-                return apoyo;
+                return 1f - influenciaAliada;
 
-            case CriterioTactico.ValorarAmbos:
-                return peligro + apoyo;
+            case CriterioTactico.ValorarAmbos: //favorece las dominadas por su bando
+                {
+                    float diferencia = influenceMap.GetInfluenceDifferenceNormalized(tile);
+
+                    if (unidad.owner == TurnType.AI)
+                        return 1f - diferencia;
+
+                    return diferencia;
+                }
+
+            case CriterioTactico.Tension:
+                return influenceMap.GetInfluenceTensionNormalized(tile);
 
             default:
                 return 0f;
         }
     }
+
+
 }
