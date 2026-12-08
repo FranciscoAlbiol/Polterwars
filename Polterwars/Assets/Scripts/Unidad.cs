@@ -143,6 +143,8 @@ public class Unidad : MonoBehaviour
     }
 
     public void PerderVida(int vida) {
+
+        Debug.Log("me han hecho pupa" + this);
         vida_actual -= vida;
         
         if(vida_actual <= 0){

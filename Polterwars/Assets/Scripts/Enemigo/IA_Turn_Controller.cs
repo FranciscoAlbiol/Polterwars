@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 using System.Collections.Generic;
 
 public class IA_Turn_Controller : MonoBehaviour
@@ -7,6 +8,8 @@ public class IA_Turn_Controller : MonoBehaviour
     [SerializeField] GestorUnidades gestorUnidades;
     [SerializeField] GestorFabricas gestorFabricas;
     [SerializeField] Materials_Manager mat_manager;
+    [SerializeField] private float retardoTurnoIA = 1.5f;
+    private List<Unidad> lista_unidades_IA;
 
     void Start()
     {
@@ -15,19 +18,28 @@ public class IA_Turn_Controller : MonoBehaviour
 
         Task peon_BT = new Generic_Behaviour_Tree();
         Task aranya_BT = new Aranya_Behaviour_Tree();
+        Task bailarina_BT = new Bailarina_Behaviour_Tree();
+        Task mono_BT = new Bailarina_Behaviour_Tree();
 
         peon_BT.create_node();
         aranya_BT.create_node();
-        //hacer lo mismo para el oso
-
+        bailarina_BT.create_node();
+        mono_BT.create_node();
 
         behaviour_trees_database.Add(UnitType.Peon, peon_BT);
         behaviour_trees_database.Add(UnitType.Aranya, aranya_BT);
+        behaviour_trees_database.Add(UnitType.Bailarina, bailarina_BT);
+        behaviour_trees_database.Add(UnitType.Mono, mono_BT);
 
         //DEBUG: Crear unidades enemigas
         Blackboard.lista_unidades_IA = new List<Unidad>();
         Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
         Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
+        lista_unidades_IA = new List<Unidad>();
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
+        //lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
+        //lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(30, 9), TurnType.AI));
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(30, 9), TurnType.AI));
 
         //Inicializar blackboard
         Blackboard.gestor_fabricas = gestorFabricas; //esto con que se lo de una vez vamos que chutamos
@@ -41,32 +53,49 @@ public class IA_Turn_Controller : MonoBehaviour
         Blackboard.gestor_unidades = gestorUnidades;
     }
 
-    public void make_action() {
-        //AHORA MISMO LO HACE ALEATORIAMENTE, LA IDEA ES QUE LA IA GENERAL SEPA QUE ES MEJOR MOVER
-        //int index = Random.Range(0, lista_unidades_IA.Count -1);
-        Debug.Log("Cantidad de unidades IA: " + Blackboard.lista_unidades_IA.Count);
+    public void make_action()
+    {
+        
+        StartCoroutine(MakeActionWithDelay());
+    }
 
-        for (int i = 0; i < Blackboard.lista_unidades_IA.Count; i++)
+    // Aquí ocurre la espera y luego se ejecuta tu lógica original
+    private IEnumerator MakeActionWithDelay()
+    {
+        for (int repeticion = 0; repeticion < 3; repeticion++)
         {
-            Debug.Log("Unidad en posición " + i + ": " +
-                (Blackboard.lista_unidades_IA[i] == null ? "NULL" : Blackboard.lista_unidades_IA[i].name));
+
+            // Espera los segundos configurados en el Inspector
+            yield return new WaitForSeconds(retardoTurnoIA);
+
+        
+
+            Debug.Log("Cantidad de unidades IA: " + lista_unidades_IA.Count);
+
+            for (int i = 0; i < lista_unidades_IA.Count; i++)
+            {
+                 Debug.Log("Unidad en posición " + i + ": " +
+                (lista_unidades_IA[i] == null ? "NULL" : lista_unidades_IA[i].name));
+            }
+
+            int index = 1;
+            Unidad unidad_aleatoria = lista_unidades_IA[index];
+
+            Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
+
+            unit_task.SetUnidad(unidad_aleatoria);
+            unit_task.run();
+
+            // EJEMPLO DE BLACKBOARD (es estatica)
+            Blackboard.EscribirBlackboard("prueba int", 2);
+            Blackboard.EscribirBlackboard("prueba Task", unit_task);
         }
 
-        int index = 1;
-        Unidad unidad_aleatoria = Blackboard.lista_unidades_IA[index];
-
-        print("thinking about my next move. one moment./");
-        
-        Task unit_task = new General_Economia();
-        unit_task.create_node();
-
-        //unit_task.SetUnidad(unidad_aleatoria); //de esta manera, obtiene los datos de esa unidad en concreto. 
-        unit_task.run();
-
-        print("y'all just pawns to me.");
-
-        //EJEMPLO DE BLACKBOARD (es estatica)
-        Blackboard.EscribirBlackboard("prueba int", 2);
-        Blackboard.EscribirBlackboard("prueba Task", unit_task);
+        if (TurnManager.Instance != null && TurnManager.Instance.IsAITurn())
+        {
+            TurnManager.Instance.textMeshPro.text = "La IA ha terminado su turno.";
+            TurnManager.Instance.EndTurn();
+        }
     }
 }
+
