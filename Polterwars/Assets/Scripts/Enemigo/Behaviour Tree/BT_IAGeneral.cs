@@ -96,10 +96,8 @@ public class General_ComprobarMateriales : Task //Comprueba si hay algun materia
 
         Tipos_Material materialMenor = SeleccionarMaterialMinimo();
         Blackboard.EscribirBlackboard("material_objetivo", materialMenor);
+        Blackboard.PonerEstado(Estados_IAGeneral.Economia);
         return true;
-
-
-        return false;
     }
 
     private Tipos_Material SeleccionarMaterialMinimo()
@@ -346,5 +344,41 @@ public class General_CrearUnidad : Task
                 return true;
         }
         return false;
+    }
+}
+
+//----------------------------------------------------------------------------------
+
+//------------------------------
+// ATAQUE
+//------------------------------
+
+public class General_Ataque : Task //Raiz de ATAQUE
+{
+    public override void add_hijos()
+    {
+        hijos.Add(new General_PonerBraseroObjetivo());
+    }
+
+    public override bool run()
+    {
+        foreach (Task c in hijos)
+        {
+            if (c.run())
+                return true;
+        }
+
+        return false;
+    }
+}
+
+public class General_PonerBraseroObjetivo : Task
+{
+
+    public override bool run()
+    {
+        Debug.Log("Atacad brasero");
+        Blackboard.PonerEstado(Estados_IAGeneral.Ataque);
+        Blackboard.EscribirBlackboard("objetivo", Vector2Int(0,0)); //de momento el brasero enemigo esta en el 0,0, luego habra que cambiarlo a donde toque
     }
 }
