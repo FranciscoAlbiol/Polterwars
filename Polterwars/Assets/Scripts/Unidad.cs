@@ -24,7 +24,9 @@ public class Unidad : MonoBehaviour
     private Dictionary<UnitType, UnitData> database;
 
     public int vida_actual = 10;
+    public event Action<int, int> VidaCambiada; //para barra vida
     private SpriteRenderer sprite;
+    private HealthBar healthBar;
 
     [HideInInspector] // Hides var below
     public ControladorMovimiento controlador;
@@ -36,6 +38,8 @@ public class Unidad : MonoBehaviour
         sprite = GetComponent<SpriteRenderer>();
         sprite.sortingOrder = 1;
         sprite.sprite = getImage();
+
+        healthBar = GetComponentInChildren<HealthBar>(true);
     }
 
     private void InicializarBaseDatos()
@@ -69,6 +73,11 @@ public class Unidad : MonoBehaviour
         posicion = nuevaPosicion;
         owner = nuevo_owner;
         vida_actual = ObtenerVidaMax();
+        VidaCambiada?.Invoke(vida_actual, ObtenerVidaMax()); //para barra vida
+        Debug.Log("Vida actual: " + vida_actual);
+        Debug.Log("Suscriptores de la barra: " +
+            (VidaCambiada == null ? 0 : VidaCambiada.GetInvocationList().Length));
+
         sprite.sprite = getImage();
 
         transform.position = new Vector3(
@@ -140,10 +149,33 @@ public class Unidad : MonoBehaviour
         return database[tipo].ataque;
     }
 
+    private void OnMouseEnter()
+    {
+        if (healthBar != null)
+        {
+            healthBar.MostrarPorHover(true);
+        }
+    }
+
+    private void OnMouseExit()
+    {
+        if (healthBar != null)
+        {
+            healthBar.MostrarPorHover(false);
+        }
+    }
+
     public void PerderVida(int vida) {
 
         Debug.Log("me han hecho pupa" + this);
         vida_actual -= vida;
+        VidaCambiada?.Invoke(vida_actual, ObtenerVidaMax());
+
+        if (healthBar != null)
+        {
+            healthBar.MostrarPorAtaque();
+        }
+
         if(vida_actual <= 0){
             GameManager.gameManager.remove_from_player_list(this);
 

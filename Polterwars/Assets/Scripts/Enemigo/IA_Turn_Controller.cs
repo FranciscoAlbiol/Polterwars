@@ -33,9 +33,9 @@ public class IA_Turn_Controller : MonoBehaviour
         //DEBUG: Crear unidades enemigas
         lista_unidades_IA = new List<Unidad>();
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
-        //lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
         //lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(30, 9), TurnType.AI));
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(30, 9), TurnType.AI));
+        //lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(30, 9), TurnType.AI));
 
         //Inicializar blackboard
         Blackboard.mat_manager = mat_manager;
