@@ -22,7 +22,7 @@ public static class Blackboard
     //DATABASE
     public static Dictionary<string, object> database = new Dictionary<string, object>();
     public static List<Unidad> lista_unidades_IA = new List<Unidad>();
-    public static Estados_IAGeneral estado_actual = Estados_IAGeneral.None;
+    public static Estados_IAGeneral estado_actual = Estados_IAGeneral.Economia;
 
 
     //--------------------------------------------------------------

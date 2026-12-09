@@ -11,6 +11,8 @@ public class IA_Turn_Controller : MonoBehaviour
     [SerializeField] private float retardoTurnoIA = 1.5f;
     private List<Unidad> lista_unidades_IA;
 
+    private Task general_BT;
+
     void Start()
     {
         //CREAR DICCIONARIO DE ARBOLES DE COMPORTAMIENTO
@@ -20,11 +22,14 @@ public class IA_Turn_Controller : MonoBehaviour
         Task aranya_BT = new Aranya_Behaviour_Tree();
         Task bailarina_BT = new Bailarina_Behaviour_Tree();
         Task mono_BT = new Bailarina_Behaviour_Tree();
+        general_BT = new General_Economia();
 
         peon_BT.create_node();
         aranya_BT.create_node();
         bailarina_BT.create_node();
         mono_BT.create_node();
+        general_BT.create_node();
+
 
         behaviour_trees_database.Add(UnitType.Peon, peon_BT);
         behaviour_trees_database.Add(UnitType.Aranya, aranya_BT);
@@ -68,8 +73,7 @@ public class IA_Turn_Controller : MonoBehaviour
             // Espera los segundos configurados en el Inspector
             yield return new WaitForSeconds(retardoTurnoIA);
 
-        
-
+    
             Debug.Log("Cantidad de unidades IA: " + lista_unidades_IA.Count);
 
             for (int i = 0; i < lista_unidades_IA.Count; i++)
@@ -83,12 +87,10 @@ public class IA_Turn_Controller : MonoBehaviour
 
             Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
 
-            unit_task.SetUnidad(unidad_aleatoria);
-            unit_task.run();
+            //unit_task.SetUnidad(unidad_aleatoria);
+            //unit_task.run();
 
-            // EJEMPLO DE BLACKBOARD (es estatica)
-            Blackboard.EscribirBlackboard("prueba int", 2);
-            Blackboard.EscribirBlackboard("prueba Task", unit_task);
+            general_BT.run();
         }
 
         if (TurnManager.Instance != null && TurnManager.Instance.IsAITurn())
