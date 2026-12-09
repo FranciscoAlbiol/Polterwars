@@ -101,11 +101,27 @@ public class Generic_Huir : Task //...Huye.
 // CUMPLIR �RDENES DELA IA GENERAL
 //------------------------------
 
-public class Generic_EjecutarOrdenIA : Task //Devuelve false hasta que tengamos ia general.
+public class Generic_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General y, si existe, la ejecuta.
 {
     public override bool run()
     {
-        return false; //grillos
+        Task tarea_IA_general;
+        Blackboard.TryLeerBlackboard("objetivo_generic", out tarea_IA_general); //IMPORTANTE: Sustituir "generic" en "objetivo_generic" por el nombre de la tropa que esteis programando. Commo en el nombre del fichero pero todo en minúsculas.
+        if (tarea_IA_general != null) return tarea_IA_general.run();
+        return false;
+    }
+}
+
+//------------------------------
+// TAREAS A LAS QUE RESPONDE DESDE LA IA GENERAL (Lista de tareas que la Ia general puede pedirle)
+//------------------------------
+
+public class Oso_Defender : Task //Tarea de debug nothing to see here. BORRAR AL COPIAR GENERIC
+{
+    public override bool run()
+    {
+        Debug.Log("Holy shit i'm doing something");
+        return true;
     }
 }
 
@@ -120,7 +136,7 @@ public class Generic_AvanzarBrasero : Task //Por ahora he puesto que el brasero 
     public override bool run()
     {
         if (unidad == null)
-            return true;
+            return false;
 
         //Si ya est� en el brasero, no se mueve y devuelve true; as� el secuenciador no explota. Estar en el brasero directamente ser� imposible cuando lo creemos, pero por ahora sirve.
         if (unidad.Posicion == posicionBrasero)
@@ -181,7 +197,7 @@ public class Generic_AvanzarBrasero : Task //Por ahora he puesto que el brasero 
 
 //------------------------------
 // ATAQUE
-//-----------------------------
+//------------------------------
 
 //* Si tengo a alguien al lado, le ataco
 
@@ -200,6 +216,7 @@ public class Generic_Atacar : Task
         Debug.Log(unidad_atacada.ObtenerDatos().tipo);
         int ataque_unidad = unidad.ObtenerAtaque();
         unidad_atacada.PerderVida(ataque_unidad);
+        if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque_unidad);
 
         unidad_atacada = null;
         return true;

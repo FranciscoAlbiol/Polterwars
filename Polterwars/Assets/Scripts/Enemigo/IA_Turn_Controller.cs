@@ -13,20 +13,29 @@ public class IA_Turn_Controller : MonoBehaviour
         //CREAR DICCIONARIO DE ARBOLES DE COMPORTAMIENTO
         behaviour_trees_database = new Dictionary<UnitType, Task>();
 
-        Task peon_BT = new Generic_Behaviour_Tree();
+        Task peon_BT = new Peon_Behaviour_Tree();
         Task aranya_BT = new Aranya_Behaviour_Tree();
+        Task oso_BT = new Oso_Behaviour_Tree();
+        Task vudu_BT = new Vudu_Behaviour_Tree();
 
         peon_BT.create_node();
         aranya_BT.create_node();
+        oso_BT.create_node();
+        vudu_BT.create_node();
 
         behaviour_trees_database.Add(UnitType.Peon, peon_BT);
         behaviour_trees_database.Add(UnitType.Aranya, aranya_BT);
+        behaviour_trees_database.Add(UnitType.Oso, oso_BT);
+        behaviour_trees_database.Add(UnitType.Vudu, vudu_BT);
+
 
         //DEBUG: Crear unidades enemigas
         lista_unidades_IA = new List<Unidad>();
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
-        
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Oso, new Vector2Int(20, 16), TurnType.AI));
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Vudu, new Vector2Int(18, 16), TurnType.AI));
+
         //Inicializar blackboard
         Blackboard.mat_manager = mat_manager;
         
@@ -43,7 +52,7 @@ public class IA_Turn_Controller : MonoBehaviour
                 (lista_unidades_IA[i] == null ? "NULL" : lista_unidades_IA[i].name));
         }
 
-        int index = 1;
+        int index = 3;
         Unidad unidad_aleatoria = lista_unidades_IA[index];
 
         print("thinking about my next move. one moment./");
