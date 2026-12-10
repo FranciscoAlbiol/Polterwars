@@ -1,13 +1,14 @@
 
 using System.Collections.Generic;
 using UnityEngine;
+using System;
 
 public class GestorFabricas : MonoBehaviour
 {
     [SerializeField] private Fabrica prefabFabrica;
     [SerializeField] private GridManager grid_manager;
     [SerializeField] private Materials_Manager materials_manager;
-
+    [SerializeField] private InfluenceMapManager influenceMapManager;
     public List<Fabrica> fabricas = new List<Fabrica>();
 
     public TurnManager turnManager;
@@ -31,6 +32,12 @@ public class GestorFabricas : MonoBehaviour
         );
 
         grid_manager.Ocupar_Posicion(posicion);
+
+        
+        if (influenceMapManager != null)
+        {
+            influenceMapManager.RecalculateInfluenceMap();
+        }
 
         return nuevaFabrica;
     }

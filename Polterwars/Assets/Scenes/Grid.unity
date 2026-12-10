@@ -2183,7 +2183,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InfluenceMapManager
   gridManager: {fileID: 1377928868}
   nieblaManager: {fileID: 912027652}
-  usarNieblaEnMapa: 0
+  usarNieblaEnMapa: 1
+  mostrarMapaUnidades: 0
+  mostrarMapaFabricas: 0
+  mostrarMapaRecursos: 0
 --- !u!114 &880689755
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4489,6 +4492,7 @@ MonoBehaviour:
   prefabFabrica: {fileID: 1897304658594455553, guid: 21e2f684bd4ac6c4f999e5f1633fa264, type: 3}
   grid_manager: {fileID: 1377928868}
   materials_manager: {fileID: 2031862012}
+  influenceMapManager: {fileID: 880689754}
   fabricas: []
   turnManager: {fileID: 880689753}
 --- !u!4 &1475816940
