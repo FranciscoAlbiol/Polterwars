@@ -383,7 +383,7 @@ public class General_PonerBraseroObjetivo : Task
     {
         Debug.Log("Atacad brasero");
         Blackboard.PonerEstado(Estados_IAGeneral.Ataque);
-        Blackboard.EscribirBlackboard("objetivo", new Vector2Int(0,0)); //de momento el brasero enemigo esta en el 0,0, luego habra que cambiarlo a donde toque
+        Blackboard.EscribirBlackboard("objetivo", Blackboard.brasero_IA); //de momento el brasero enemigo esta en el 0,0, luego habra que cambiarlo a donde toque
         return true;
     }
 }

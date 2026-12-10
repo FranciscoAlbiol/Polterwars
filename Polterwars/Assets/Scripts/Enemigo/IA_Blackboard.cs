@@ -24,8 +24,8 @@ public static class Blackboard
     public static List<Unidad> lista_unidades_IA = new List<Unidad>();
     public static Estados_IAGeneral estado_actual = Estados_IAGeneral.Economia;
 
-    public static Brasero brasero_IA;
-    public static Brasero brasero_jugador;
+    public static Vector2Int brasero_IA;
+    public static Vector2Int brasero_jugador;
 
 
     //--------------------------------------------------------------

@@ -66,7 +66,28 @@ public class IA_Turn_Controller : MonoBehaviour
         Blackboard.gestor_unidades = gestorUnidades;
     }
 
-  
+    private void getBraseros() {
+        Brasero[] braseros = FindObjectsByType<Brasero>(FindObjectsSortMode.None);
+
+        foreach (Brasero brasero in braseros)
+        {
+            if (brasero == null) continue;
+
+            Vector2Int pos = new Vector2Int(
+                Mathf.RoundToInt(brasero.transform.position.x),
+                Mathf.RoundToInt(brasero.transform.position.y)
+            );
+
+            if (brasero.equipo == TurnType.Player)
+            {
+                Blackboard.brasero_jugador = pos;
+            }
+            else if (brasero.equipo == TurnType.AI)
+            {
+                Blackboard.brasero_jugador = pos;
+            }
+        }
+    }
 
     public void make_action()
     {
