@@ -24,9 +24,12 @@ public class Unidad : MonoBehaviour
     private Dictionary<UnitType, UnitData> database;
 
     public int vida_actual = 10;
+    public bool haMovido = false;
+    public bool haAtacado = false;
     public event Action<int, int> VidaCambiada; //para barra vida
     private SpriteRenderer sprite;
     private HealthBar healthBar;
+
 
     [HideInInspector] // Hides var below
     public ControladorMovimiento controlador;
