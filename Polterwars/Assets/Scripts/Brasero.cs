@@ -10,7 +10,7 @@ public class Brasero : MonoBehaviour
     [SerializeField] private GridManager grid_manager;
     [SerializeField] private Fabrica prefabFabrica;
 
-    [HideInInspector] 
+    [HideInInspector]
     public RadioAccion radio_ataque;
 
     private Fabrica fabrica_brasero;

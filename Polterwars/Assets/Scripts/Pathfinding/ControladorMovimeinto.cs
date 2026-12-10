@@ -11,6 +11,9 @@ public class ControladorMovimiento : MonoBehaviour
     [SerializeField] private Button botonRelojAveriado;
     [SerializeField] private Button botonCarpaFeria;
     [SerializeField] private Button botonMaquinaCoser;
+    [SerializeField] private GameObject panelAccionesUnidad;
+    [SerializeField] private Button botonMover;
+    [SerializeField] private Button botonAtacar;
 
     private GridDatos gridDatos;
     private RadioAccion radioActual;
@@ -20,14 +23,27 @@ public class ControladorMovimiento : MonoBehaviour
 
     public TurnManager turnManager;
     public InfluenceMapManager influenceMapManager;
+//Botones
+    private enum ModoAccion
+    {
+        Ninguno,
+        Mover,
+        Atacar
+    }
 
-    
-
+    private ModoAccion modoActual = ModoAccion.Ninguno;
+    private bool haMovido = false;
+    private bool haAtacado = false;
+//Botones
 
     private void Start()
     {
         gridDatos = new GridDatos(gridManager);
         SuscribirseACasillas();
+
+        panelAccionesUnidad.SetActive(false);
+        botonMover.onClick.AddListener(ActivarModoMover);
+        botonAtacar.onClick.AddListener(ActivarModoAtacar);
     }
 
     private void AlEntrarEnCasilla(Tile tile)
@@ -85,13 +101,16 @@ public class ControladorMovimiento : MonoBehaviour
             return;
         }
 
+        if (modoActual != ModoAccion.Mover) //Botón mover desactivado
+            return;
+
         Vector2Int destino = new Vector2Int(
             Mathf.RoundToInt(tile.transform.position.x),
             Mathf.RoundToInt(tile.transform.position.y)
         );
 
         print("Destino: " + destino);
-        
+
         if (!radioActual.EsAlcanzable(destino))
             return;
 
@@ -160,6 +179,9 @@ public class ControladorMovimiento : MonoBehaviour
         unidadSeleccionada = unidad;
         unidad.seleccionada = true;
 
+        modoActual = ModoAccion.Ninguno;
+        panelAccionesUnidad.SetActive(true);
+
         radioActual = Dijkstra.CalcularRadio(
             gridDatos,
             unidadSeleccionada.Posicion,
@@ -198,6 +220,8 @@ public class ControladorMovimiento : MonoBehaviour
         LimpiarResaltados();
         unidadSeleccionada = null;
         unidad.seleccionada = false;
+        modoActual = ModoAccion.Ninguno;
+        panelAccionesUnidad.SetActive(false);
     }
 
     private void MostrarRadio()
@@ -317,5 +341,17 @@ public class ControladorMovimiento : MonoBehaviour
         {
             Debug.Log("No se puede construir: comprueba los materiales y la casilla.");
         }
+    }
+
+        private void ActivarModoMover()
+    {
+        modoActual = ModoAccion.Mover;
+        Debug.Log("Modo MOVER activado");
+    }
+
+    private void ActivarModoAtacar()
+    {
+        modoActual = ModoAccion.Atacar;
+        Debug.Log("Modo ATACAR activado");
     }
 }
