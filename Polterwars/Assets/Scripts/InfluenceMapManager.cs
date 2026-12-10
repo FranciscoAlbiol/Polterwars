@@ -89,6 +89,8 @@ public class InfluenceMapManager : MonoBehaviour
 
         List<Tile> tiles = gridManager.GetAllTiles();
 
+       
+
         // Inicializar los mapas de influencia.
         foreach (Tile tile in tiles)
         {
@@ -107,7 +109,7 @@ public class InfluenceMapManager : MonoBehaviour
             playerRefineryInfluence[tile] = 0f;
             aiRefineryInfluence[tile] = 0f;
         }
-
+        AplicarVisibilidadBasePermanente(tiles);
         // Obtener las unidades actuales
         units = new List<Unidad>(
             FindObjectsByType<Unidad>(
@@ -154,7 +156,7 @@ public class InfluenceMapManager : MonoBehaviour
         // 2. Actualizar NieblaManager con lo que ve la IA ahora mismo
         if (nieblaManager != null)
         {
-            nieblaManager.ActualizarNieblaYMemoria(aiVisibility);
+            nieblaManager.ActualizarNieblaYMemoria(aiVisibility, playerVisibility);
         }
 
         // 3. Calcular la influencia propia de la IA (unidades reales de la IA)
@@ -876,7 +878,35 @@ public class InfluenceMapManager : MonoBehaviour
         return maxThreat;
     }
 
-    
+    //Franja de visibilidad base
+    private void AplicarVisibilidadBasePermanente(List<Tile> allTiles)
+    {
+        int minY = int.MaxValue, maxY = int.MinValue;
+
+        foreach (Tile t in allTiles)
+        {
+            int y = Mathf.RoundToInt(t.transform.position.y);
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+        }
+
+        int alturaCuarto = Mathf.RoundToInt((maxY - minY + 1) * 0.25f);
+
+        foreach (Tile t in allTiles)
+        {
+            int y = Mathf.RoundToInt(t.transform.position.y);
+
+            // Cuarto inferior para el Jugador (ajusta si el Jugador empieza arriba)
+            if (y < minY + alturaCuarto)
+                playerVisibility[t] = 100f;
+
+            // Cuarto superior para la IA (ajusta si la IA empieza abajo)
+            if (y > maxY - alturaCuarto)
+                aiVisibility[t] = 100f;
+        }
+    }
+
+
 
 
 }

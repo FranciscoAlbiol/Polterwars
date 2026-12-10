@@ -18,6 +18,7 @@ public class Tile : MonoBehaviour
     [SerializeField] private SpriteRenderer highlightRenderer;
     [SerializeField] private GameObject mouseHighlight;
     [SerializeField] private GameObject niebla;
+    [SerializeField] private SpriteRenderer nieblaRenderer;
     [SerializeField] private GameObject playerInfluenceHighlight;
     [SerializeField] private SpriteRenderer playerInfluenceRenderer;
     [SerializeField] private GameObject aiInfluenceHighlight;
@@ -92,6 +93,19 @@ public class Tile : MonoBehaviour
     {
         tapado = tapa;
         niebla.SetActive(tapado);
+    }
+
+    public void SetNieblaOpacidad(float alpha)
+    {
+        alpha = Mathf.Clamp01(alpha);
+        tapado = alpha > 0f;
+        niebla.SetActive(tapado);
+
+        if (tapado && nieblaRenderer != null)
+        {
+            Color c = nieblaRenderer.color;
+            nieblaRenderer.color = new Color(c.r, c.g, c.b, alpha);
+        }
     }
 
     // SEGURIDAD DEL JUGADOR
