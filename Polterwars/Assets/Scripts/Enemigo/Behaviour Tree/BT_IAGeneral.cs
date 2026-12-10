@@ -6,7 +6,9 @@ public class IAGeneral_Behaviour_Tree : Task // raiz
 {
     public override void add_hijos()
     {
+        hijos.Add(new General_Defensa());
         hijos.Add(new General_Economia());
+        hijos.Add(new General_Ataque());
     }
 
     public override bool run()
@@ -284,7 +286,7 @@ public class General_CrearUnidad : Task
                 return true;
         }
 
-        // 2. Fallback: intentar crear un Peón si ninguna de las anteriores pudo hacerse
+        // 2. Fallback: intentar crear un Peon si ninguna de las anteriores pudo hacerse
         return IntentarCrearEnFabricaCompatible(UnitType.Peon);
     }
 
@@ -379,6 +381,58 @@ public class General_PonerBraseroObjetivo : Task
     {
         Debug.Log("Atacad brasero");
         Blackboard.PonerEstado(Estados_IAGeneral.Ataque);
-        Blackboard.EscribirBlackboard("objetivo", Vector2Int(0,0)); //de momento el brasero enemigo esta en el 0,0, luego habra que cambiarlo a donde toque
+        Blackboard.EscribirBlackboard("objetivo", new Vector2Int(0,0)); //de momento el brasero enemigo esta en el 0,0, luego habra que cambiarlo a donde toque
+        return true;
+    }
+}
+
+//----------------------------------------------------------------------------------
+
+//------------------------------
+// DEFENSA
+//------------------------------
+
+public class General_Defensa : Task //Raiz de DEFENSA
+{
+    public override void add_hijos()
+    {
+        hijos.Add(new General_ComprobarEstadoBrasero());
+    }
+
+    public override bool run()
+    {
+        foreach (Task c in hijos)
+        {
+            if (c.run())
+                return true;
+        }
+
+        return false;
+    }
+}
+
+public class General_ComprobarEstadoBrasero : Task //Raiz de DEFENSA
+{
+    public override void add_hijos()
+    {
+        hijos.Add(new General_CrearUnidad()); //si nos estan atacando, intentar crear unidades de ataque
+        hijos.Add(new General_VolverABrasero());
+    }
+
+    public override bool run()
+    {
+        foreach (Task c in hijos)
+        {
+            if (c.run())
+                return true;
+        }
+
+        return  false;
+    }
+
+    private bool ComprobarBrasero() {
+        Blackboard.influence_map
+
+        return false; //no nos estan atacando
     }
 }
