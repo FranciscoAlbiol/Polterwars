@@ -1380,6 +1380,83 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 679832685}
   m_CullTransparentMesh: 1
+--- !u!1001 &728986525
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: equipo
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: posicion.x
+      value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: posicion.y
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: mat_manager
+      value: 
+      objectReference: {fileID: 880689751}
+    - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: grid_manager
+      value: 
+      objectReference: {fileID: 1377928868}
+    - target: {fileID: 3722460499246734522, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: m_Name
+      value: Brasero_IA
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 47f228d4528cf4543806617251fd316d, type: 3}
 --- !u!1 &744501671
 GameObject:
   m_ObjectHideFlags: 0
@@ -1855,6 +1932,8 @@ MonoBehaviour:
   textMeshPro: {fileID: 235809181}
   grid_manager: {fileID: 1377928868}
   ia_turn: {fileID: 1479673373}
+  nieblaManager: {fileID: 912027652}
+  influenceMapManager: {fileID: 880689754}
   currentTurn: 1
   currentRound: 1
   playerActionsPerTurn: 3
@@ -1871,6 +1950,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InfluenceMapManager
   gridManager: {fileID: 1377928868}
+  nieblaManager: {fileID: 912027652}
+  usarNieblaEnMapa: 1
+  mostrarMapaUnidades: 0
+  mostrarMapaFabricas: 0
+  mostrarMapaRecursos: 0
 --- !u!114 &880689755
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1895,6 +1979,7 @@ GameObject:
   m_Component:
   - component: {fileID: 912027651}
   - component: {fileID: 880689754}
+  - component: {fileID: 912027652}
   m_Layer: 0
   m_Name: InfluenceMapManager
   m_TagString: Untagged
@@ -1917,6 +2002,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &912027652
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 912027649}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27a9fd783544908458446de2fa41d613, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NieblaManager
+  gridManager: {fileID: 1377928868}
+  factorDecaimiento: 0.55
+  confianzaMinima: 0.1
 --- !u!1 &913378506
 GameObject:
   m_ObjectHideFlags: 0
@@ -3902,6 +4002,7 @@ MonoBehaviour:
   prefabFabrica: {fileID: 1897304658594455553, guid: 21e2f684bd4ac6c4f999e5f1633fa264, type: 3}
   grid_manager: {fileID: 1377928868}
   materials_manager: {fileID: 2031862012}
+  influenceMapManager: {fileID: 880689754}
   fabricas: []
   turnManager: {fileID: 880689753}
 --- !u!4 &1475816940
@@ -3949,6 +4050,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IA_Turn_Controller
   gestorUnidades: {fileID: 913378507}
+  mat_manager: {fileID: 0}
+  retardoTurnoIA: 1.5
 --- !u!4 &1479673374
 Transform:
   m_ObjectHideFlags: 0
@@ -5034,4 +5137,5 @@ SceneRoots:
   - {fileID: 2031862013}
   - {fileID: 656623784}
   - {fileID: 6791820028687589018}
+  - {fileID: 728986525}
   - {fileID: 1255948590}

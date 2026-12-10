@@ -50,6 +50,9 @@ public static class Dijkstra
                         vecino.Terreno
                     );
 
+                    if (vecino.Ocupado)
+                        costeMovimiento = -1;
+
                     if (costeMovimiento >= 0)
                     {
                         int nuevoCoste = costeActual + costeMovimiento;
@@ -62,6 +65,7 @@ public static class Dijkstra
                                 nuevoCoste < costes[posicionVecina])
                             {
                                 costes[posicionVecina] = nuevoCoste;
+                                resultado.RegistrarPadre(posicionVecina, actual);
 
                                 if (!pendientes.Contains(posicionVecina))
                                 {

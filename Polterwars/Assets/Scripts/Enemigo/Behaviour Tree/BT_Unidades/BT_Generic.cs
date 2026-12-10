@@ -89,11 +89,64 @@ public class Generic_ComprobarVidaBaja : Task //Comprueba si su vida es igual o 
 
 public class Generic_Huir : Task //...Huye.
 {
+    // Posición del brasero al que quiere huir.
+    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(30, 20); //coordenadas provisionales
+
     public override bool run()
     {
-        // Esta parte me va a dar pesadillas. Pero a�n no. A�n no.
 
-        return false;
+        if (unidad == null)
+            return false;
+
+        if (unidad.Posicion == posicionBraseroEnemigo)
+            return true;
+
+        ControladorMovimiento controlador = unidad.controlador;
+        GridDatos gridDatos = controlador.ObtenerDatosGrid();
+
+        RadioAccion radioAccion = Dijkstra.CalcularRadio(
+            gridDatos,
+            unidad.Posicion,
+            unidad,
+            unidad.PuntosMovimiento
+        );
+
+        if (radioAccion == null)
+            return false;
+
+        List<Vector2Int> camino = AStar.CalcularCamino(
+            gridDatos,
+            unidad.Posicion,
+            posicionBraseroEnemigo,
+            unidad,
+            CriterioTactico.EvitarEnemigos,
+            controlador.influenceMapManager
+        );
+
+        if (camino == null || camino.Count < 2)
+            return false;
+
+        Vector2Int destino = unidad.Posicion;
+
+        foreach (Vector2Int casilla in camino)
+        {
+            if (casilla == unidad.Posicion)
+                continue;
+
+            if (!radioAccion.EsAlcanzable(casilla))
+                break;
+
+            destino = casilla;
+        }
+
+        if (destino == unidad.Posicion)
+            return false;
+
+        Debug.Log("ARAÑA: Huyendo hacia el brasero: " + destino);
+
+        unidad.MoverA(destino);
+
+        return true;
     }
 }
 
