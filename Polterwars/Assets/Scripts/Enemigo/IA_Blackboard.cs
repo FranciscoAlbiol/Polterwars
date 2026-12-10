@@ -57,5 +57,4 @@ public static class Blackboard
         return false; //no hay unidades a las que asignarselo
     }
 
-    public static 
 }

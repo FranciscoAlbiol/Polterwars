@@ -1414,11 +1414,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: m_LocalPosition.z
@@ -4050,6 +4050,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IA_Turn_Controller
   gestorUnidades: {fileID: 913378507}
+  gestorFabricas: {fileID: 0}
   mat_manager: {fileID: 0}
   retardoTurnoIA: 1.5
 --- !u!4 &1479673374

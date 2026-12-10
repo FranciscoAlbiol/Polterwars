@@ -24,7 +24,7 @@ public class IA_Turn_Controller : MonoBehaviour
         Task vudu_BT = new Vudu_Behaviour_Tree();
         Task bailarina_BT = new Bailarina_Behaviour_Tree();
         Task mono_BT = new Bailarina_Behaviour_Tree();
-        general_BT = new General_Economia();
+        general_BT = new IAGeneral_Behaviour_Tree();
 
         peon_BT.create_node();
         aranya_BT.create_node();
@@ -90,9 +90,6 @@ public class IA_Turn_Controller : MonoBehaviour
                  Debug.Log("Unidad en posición " + i + ": " +
                 (lista_unidades_IA[i] == null ? "NULL" : lista_unidades_IA[i].name));
             }
-
-            int index = 1;
-            Unidad unidad_aleatoria = lista_unidades_IA[index];
 
             Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
 

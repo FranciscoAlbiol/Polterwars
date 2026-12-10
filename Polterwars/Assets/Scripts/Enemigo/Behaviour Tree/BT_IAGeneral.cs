@@ -421,6 +421,14 @@ public class General_ComprobarEstadoBrasero : Task //Raiz de DEFENSA
 
     public override bool run()
     {
+        if (!ComprobarBrasero()) {
+            Debug.Log("Aqui no hay nadie");
+            return false;
+        }
+
+        Blackboard.PonerEstado(Estados_IAGeneral.Defensa);
+        Debug.Log("WE'RE FUCKING UNDER ATTACK");
+
         foreach (Task c in hijos)
         {
             if (c.run())
@@ -431,8 +439,17 @@ public class General_ComprobarEstadoBrasero : Task //Raiz de DEFENSA
     }
 
     private bool ComprobarBrasero() {
-        Blackboard.influence_map
+        return !(Blackboard.influence_map.GetMaxEnemyProximityToAIBrasero() == 0f); //si es 0, es que no hay nadie -> return false
+    }
+}
 
-        return false; //no nos estan atacando
+public class General_VolverABrasero : Task
+{
+
+    public override bool run()
+    {
+        Debug.Log("Defended brasero");
+        Blackboard.EscribirBlackboard("objetivo", new Vector2Int(30,20)); //de momento el brasero enemigo esta en el 30,20, luego habra que cambiarlo a donde toque
+        return true;
     }
 }
