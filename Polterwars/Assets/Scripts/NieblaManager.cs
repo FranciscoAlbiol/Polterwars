@@ -17,6 +17,16 @@ public class RegistroEnemigoMemoria
     public int turnosAntiguedad;
 }
 
+[System.Serializable]
+public class RegistroRefineriaMemoria
+{
+    public Vector2Int posicion;
+    public TurnType owner;
+    public Tipos_Material material;
+}
+
+
+
 public class NieblaManager : MonoBehaviour
 {
     [SerializeField] private GridManager gridManager;
@@ -26,7 +36,9 @@ public class NieblaManager : MonoBehaviour
     [SerializeField] private float confianzaMinima = 0.1f;
 
     private Dictionary<Tile, EstadoNiebla> estadoNieblaIA;
-    private Dictionary<Tile, RegistroEnemigoMemoria> memoriaEnemigosIA;
+    private Dictionary<Tile, RegistroEnemigoMemoria> memoriaEnemigosIA; //Es lo que la IA sabe de mis unidades
+    private Dictionary<Tile, Vector2Int> memoriaFabricasIA; //Es lo que la IA sabe de mis fabricas
+    private Dictionary<Tile, RegistroRefineriaMemoria> memoriaRefineriasIA; // Lo que la IA sabe de las refinerías
     private bool inicializado = false;
 
     public void InicializarNiebla()
@@ -35,6 +47,9 @@ public class NieblaManager : MonoBehaviour
 
         estadoNieblaIA = new Dictionary<Tile, EstadoNiebla>();
         memoriaEnemigosIA = new Dictionary<Tile, RegistroEnemigoMemoria>();
+        memoriaFabricasIA = new Dictionary<Tile, Vector2Int>();
+        memoriaRefineriasIA = new Dictionary<Tile, RegistroRefineriaMemoria>();
+
 
         foreach (Tile tile in gridManager.GetAllTiles())
         {
@@ -95,6 +110,83 @@ public class NieblaManager : MonoBehaviour
                 }
             }
         }
+
+        if (gridManager.fabricas != null)
+        {
+            foreach (Tile tile in gridManager.GetAllTiles())
+            {
+                if (estadoNieblaIA[tile] != EstadoNiebla.Visible) continue;
+
+                Vector2Int posTile = new Vector2Int(
+                    Mathf.RoundToInt(tile.transform.position.x),
+                    Mathf.RoundToInt(tile.transform.position.y)
+                );
+
+                bool hayFabricaJugador = false;
+                foreach (Fabrica fab in gridManager.fabricas)
+                {
+                    if (fab == null || fab.owner != TurnType.Player) continue;
+
+                    Vector2Int posFab = new Vector2Int(
+                        Mathf.RoundToInt(fab.transform.position.x),
+                        Mathf.RoundToInt(fab.transform.position.y)
+                    );
+
+                    if (posFab == posTile)
+                    {
+                        memoriaFabricasIA[tile] = posTile;
+                        hayFabricaJugador = true;
+                        break;
+                    }
+                }
+
+                // Si la IA mira la casilla y ya no hay fábrica del jugador, se elimina del recuerdo
+                if (!hayFabricaJugador && memoriaFabricasIA.ContainsKey(tile))
+                {
+                    memoriaFabricasIA.Remove(tile);
+                }
+            }
+        }
+
+        if (gridManager.refinerias != null)
+        {
+            foreach (Tile tile in gridManager.GetAllTiles())
+            {
+                if (estadoNieblaIA[tile] != EstadoNiebla.Visible) continue;
+
+                Vector2Int posTile = new Vector2Int(
+                    Mathf.RoundToInt(tile.transform.position.x),
+                    Mathf.RoundToInt(tile.transform.position.y)
+                );
+
+                bool hayRefineria = false;
+                foreach (Refineria refi in gridManager.refinerias)
+                {
+                    if (refi == null) continue;
+                    Vector2Int posRefi = new Vector2Int(
+                        Mathf.RoundToInt(refi.transform.position.x),
+                        Mathf.RoundToInt(refi.transform.position.y)
+                    );
+
+                    if (posRefi == posTile)
+                    {
+                        memoriaRefineriasIA[tile] = new RegistroRefineriaMemoria
+                        {
+                            posicion = posTile,
+                            owner = refi.owner,
+                            material = refi.material
+                        };
+                        hayRefineria = true;
+                        break;
+                    }
+                }
+
+                if (!hayRefineria && memoriaRefineriasIA.ContainsKey(tile))
+                {
+                    memoriaRefineriasIA.Remove(tile);
+                }
+            }
+        }
     }
 
     public void AvanzarTurnoMemoria()
@@ -148,5 +240,21 @@ public class NieblaManager : MonoBehaviour
             return registro.confianza;
 
         return 0f;
+    }
+
+    public IEnumerable<Vector2Int> ObtenerFabricasPercibidas()
+    {
+        if (memoriaFabricasIA == null)
+            return new List<Vector2Int>();
+
+        return memoriaFabricasIA.Values;
+    }
+
+    public IEnumerable<RegistroRefineriaMemoria> ObtenerRefineriasPercibidas()
+    {
+        if (memoriaRefineriasIA == null)
+            return new List<RegistroRefineriaMemoria>();
+
+        return memoriaRefineriasIA.Values;
     }
 }

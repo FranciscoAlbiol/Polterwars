@@ -12,6 +12,7 @@ public class Refineria : MonoBehaviour
     public Tipos_Material material;
     public Vector2[] radio_toma;
     public TurnType owner = TurnType.None;
+    public static event System.Action<Refineria> AlTomarRefineria;
 
     [SerializeField] private ListElement[] database_array;
 
@@ -79,6 +80,7 @@ public class Refineria : MonoBehaviour
     public void tomar_refineria(TurnType new_owner) {
         owner = new_owner;
         tomada = true;
+        AlTomarRefineria?.Invoke(this);
     }
 
     // Update is called once per frame
@@ -91,4 +93,5 @@ public class Refineria : MonoBehaviour
         if(tomada)
             mat_manager.dar_materiales(10, material, owner);
     }
+
 }
