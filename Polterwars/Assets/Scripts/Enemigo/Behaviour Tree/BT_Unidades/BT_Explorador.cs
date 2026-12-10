@@ -9,7 +9,7 @@ public class Explorador_Behaviour_Tree : Task // raiz
         // El orden IMPORTA: Se hará primero la de arriba, último la de abajo, etc.
         hijos.Add(new Explorador_ElegirPrioridad());
         hijos.Add(new Explorador_AvanzarNiebla());
-        hijos.Add(new Explorador_ElegirAtacar());
+    hijos.Add(new Explorador_ElegirAtacar());
     }
 
     public override bool run() // Lo he cambiado a una secuencia -> Decide a dónde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
