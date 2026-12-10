@@ -66,6 +66,8 @@ public class IA_Turn_Controller : MonoBehaviour
         Blackboard.gestor_unidades = gestorUnidades;
     }
 
+  
+
     public void make_action()
     {
         

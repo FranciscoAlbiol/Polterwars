@@ -141,15 +141,17 @@ public class General_BuscarRefinerias : Task
         if (mejorRefineria == null)
             return false;
 
-        OrdenUnidad orden = new OrdenUnidad
+        /*OrdenUnidad orden = new OrdenUnidad
         {
             tipo = TipoOrdenUnidad.IrAObjetivo,
             posicion_objetivo = new Vector2Int((int)mejorRefineria.transform.position.x, (int)mejorRefineria.transform.position.y),
             prioridad = 1,
             cancelablePorDefensa = true
-        };
+        };*/
 
-        Blackboard.EscribirBlackboard("objetivo", orden);
+
+
+        Blackboard.EscribirBlackboard("objetivo_individual",  new Vector2Int((int)mejorRefineria.transform.position.x, (int)mejorRefineria.transform.position.y));
         return true;
     }
 
@@ -449,7 +451,7 @@ public class General_VolverABrasero : Task
     public override bool run()
     {
         Debug.Log("Defended brasero");
-        Blackboard.EscribirBlackboard("objetivo", new Vector2Int(30,20)); //de momento el brasero enemigo esta en el 30,20, luego habra que cambiarlo a donde toque
+        Blackboard.EscribirBlackboard("objetivo_general", Blackboard.brasero_IA); //de momento el brasero enemigo esta en el 30,20, luego habra que cambiarlo a donde toque
         return true;
     }
 }
