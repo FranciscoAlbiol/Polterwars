@@ -56,6 +56,7 @@ public class IA_Turn_Controller : MonoBehaviour
 
         //Inicializar blackboard
         Blackboard.gestor_fabricas = gestorFabricas; //esto con que se lo de una vez vamos que chutamos
+        getBraseros();
         UpdateBlackboard();
     }
 
@@ -64,6 +65,8 @@ public class IA_Turn_Controller : MonoBehaviour
         Blackboard.influence_map = FindObjectOfType<InfluenceMapManager>();
         Blackboard.grid_manager = FindObjectOfType<GridManager>();
         Blackboard.gestor_unidades = gestorUnidades;
+
+        Blackboard.current_IA_turns = 3;
     }
 
     private void getBraseros() {
@@ -84,21 +87,24 @@ public class IA_Turn_Controller : MonoBehaviour
             }
             else if (brasero.equipo == TurnType.AI)
             {
-                Blackboard.brasero_jugador = pos;
+                Blackboard.brasero_IA = pos;
             }
         }
     }
 
     public void make_action()
     {
-        
+        UpdateBlackboard();
         StartCoroutine(MakeActionWithDelay());
     }
 
     // Aquí ocurre la espera y luego se ejecuta tu lógica original
     private IEnumerator MakeActionWithDelay()
     {
-        for (int repeticion = 0; repeticion < 3; repeticion++)
+        general_BT.run();
+        yield return new WaitForSeconds(retardoTurnoIA);
+
+        for (int repeticion = 0; repeticion < Blackboard.current_IA_turns; repeticion++)
         {
             int index = 3;
             Unidad unidad_aleatoria = lista_unidades_IA[index]; 
@@ -116,10 +122,8 @@ public class IA_Turn_Controller : MonoBehaviour
 
             Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
 
-            //unit_task.SetUnidad(unidad_aleatoria);
-            //unit_task.run();
-
-            general_BT.run();
+            unit_task.SetUnidad(unidad_aleatoria);
+            unit_task.run();
         }
 
         if (TurnManager.Instance != null && TurnManager.Instance.IsAITurn())
