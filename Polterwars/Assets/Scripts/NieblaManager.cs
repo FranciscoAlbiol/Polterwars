@@ -8,6 +8,13 @@ public enum EstadoNiebla
     Visible      // V: En rango de visión de alguna unidad de la IA ahora mismo
 }
 
+public enum PerspectivaNiebla
+{
+    Jugador,
+    IA,
+    SinNiebla
+}
+
 [System.Serializable]
 public class RegistroEnemigoMemoria
 {
@@ -41,6 +48,30 @@ public class NieblaManager : MonoBehaviour
     private Dictionary<Tile, RegistroRefineriaMemoria> memoriaRefineriasIA; // Lo que la IA sabe de las refinerías
     private bool inicializado = false;
 
+    [Header("Visualización de Niebla")]
+    [SerializeField] private PerspectivaNiebla perspectivaActual = PerspectivaNiebla.Jugador;
+    private bool perspectivaPendienteDeActualizar = false;
+
+    private Dictionary<Tile, float> ultimaVisibilidadJugador;
+    private Dictionary<Tile, float> ultimaVisibilidadIA;
+
+    private void OnValidate()
+    {
+        if (Application.isPlaying && inicializado)
+        {
+            perspectivaPendienteDeActualizar = true;
+        }
+    }
+
+    private void Update()
+    {
+        if (perspectivaPendienteDeActualizar)
+        {
+            perspectivaPendienteDeActualizar = false;
+            PintarNieblaVisual();
+        }
+    }
+
     public void InicializarNiebla()
     {
         if (inicializado) return;
@@ -59,9 +90,12 @@ public class NieblaManager : MonoBehaviour
         inicializado = true;
     }
 
-    public void ActualizarNieblaYMemoria(Dictionary<Tile, float> visibilidadInstantaneaIA)
+    public void ActualizarNieblaYMemoria(Dictionary<Tile, float> visibilidadInstantaneaIA, Dictionary<Tile, float> visibilidadInstantaneaJugador = null)
     {
         if (!inicializado) InicializarNiebla();
+
+        ultimaVisibilidadIA = visibilidadInstantaneaIA;
+        ultimaVisibilidadJugador = visibilidadInstantaneaJugador;
 
         foreach (Tile tile in gridManager.GetAllTiles())
         {
@@ -186,7 +220,11 @@ public class NieblaManager : MonoBehaviour
                     memoriaRefineriasIA.Remove(tile);
                 }
             }
+
+            
         }
+
+        PintarNieblaVisual();
     }
 
     public void AvanzarTurnoMemoria()
@@ -256,5 +294,70 @@ public class NieblaManager : MonoBehaviour
             return new List<RegistroRefineriaMemoria>();
 
         return memoriaRefineriasIA.Values;
+    }
+
+    public void PintarNieblaVisual()
+    {
+        if (gridManager == null) return;
+        List<Tile> allTiles = gridManager.GetAllTiles();
+
+        if (perspectivaActual == PerspectivaNiebla.SinNiebla)
+        {
+            foreach (Tile t in allTiles)
+                t.SetNieblaOpacidad(0f);
+            return;
+        }
+
+        Dictionary<Tile, float> mapaActivo = (perspectivaActual == PerspectivaNiebla.Jugador)
+            ? ultimaVisibilidadJugador
+            : ultimaVisibilidadIA;
+
+        if (mapaActivo == null) return;
+
+        foreach (Tile tile in allTiles)
+        {
+            if (!mapaActivo.ContainsKey(tile) || mapaActivo[tile] <= 0f)
+            {
+                tile.SetNieblaOpacidad(1f);
+                continue;
+            }
+
+            int distNiebla = ObtenerDistanciaMinimaANiebla(tile, mapaActivo, 2);
+
+            if (distNiebla == 1)
+                tile.SetNieblaOpacidad(0.55f);
+            else if (distNiebla == 2)
+                tile.SetNieblaOpacidad(0.25f);
+            else
+                tile.SetNieblaOpacidad(0f);
+        }
+    }
+
+    private int ObtenerDistanciaMinimaANiebla(Tile origen, Dictionary<Tile, float> mapaVisibilidad, int radioMax)
+    {
+        Vector2Int posOrigen = new Vector2Int(
+            Mathf.RoundToInt(origen.transform.position.x),
+            Mathf.RoundToInt(origen.transform.position.y)
+        );
+
+        int minDist = int.MaxValue;
+
+        for (int dx = -radioMax; dx <= radioMax; dx++)
+        {
+            for (int dy = -radioMax; dy <= radioMax; dy++)
+            {
+                int dist = Mathf.Abs(dx) + Mathf.Abs(dy);
+                if (dist == 0 || dist > radioMax) continue;
+
+                Tile vecino = gridManager.GetTile(new Vector2Int(posOrigen.x + dx, posOrigen.y + dy));
+                if (vecino != null && (!mapaVisibilidad.ContainsKey(vecino) || mapaVisibilidad[vecino] <= 0f))
+                {
+                    if (dist < minDist)
+                        minDist = dist;
+                }
+            }
+        }
+
+        return minDist;
     }
 }

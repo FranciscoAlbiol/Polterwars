@@ -254,13 +254,7 @@ public class ControladorMovimiento : MonoBehaviour
             tile.terrainType == TerrainType.Caja)
             return;
 
-        float influenciaJugadorTotal = influenceMapManager.GetPlayerInfluence(tile)
-                                 + influenceMapManager.GetPlayerFactoryInfluence(tile);
-
-        float influenciaIATotal = influenceMapManager.GetAIInfluence(tile)
-                                + influenceMapManager.GetAIFactoryInfluence(tile);//Construye donde tiene más influencia que la ia
-
-        if (influenciaJugadorTotal - influenciaIATotal <= 0)
+        if (influenceMapManager.GetPlayerVisibility(tile) <= 0f)//Si no es visible no puede construir
             return;
 
         panelConstruccion.SetActive(true);
