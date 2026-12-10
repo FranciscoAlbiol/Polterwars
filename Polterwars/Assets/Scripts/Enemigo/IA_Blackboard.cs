@@ -40,6 +40,7 @@ public static class Blackboard
             return true;
         }
 
+        Debug.Log("Key not in Blackboards");
         value = default;
         return false;
     }

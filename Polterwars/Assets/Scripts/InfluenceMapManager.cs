@@ -30,13 +30,39 @@ public class InfluenceMapManager : MonoBehaviour
     // Mapa de influencia de brasero
     private Dictionary<Tile, float> playerBrasero;
     private Dictionary<Tile, float> AIBrasero;
+    // Mapas de influencia de fábricas
+    private Dictionary<Tile, float> playerFactoryInfluence;
+    private Dictionary<Tile, float> aiFactoryInfluence;
+
+    // Mapas de influencia de refinerías / recursos
+    private Dictionary<Tile, float> neutralResourceInfluence; // Sin dueño (TurnType.None)
+    private Dictionary<Tile, float> playerRefineryInfluence;  // Tomadas por Player
+    private Dictionary<Tile, float> aiRefineryInfluence;      // Tomadas por AI
 
     private List<Unidad> units;
     private float minSecurity;
     private float maxSecurity;
+    public bool mostrarMapaUnidades = true;
+    public bool mostrarMapaFabricas = false;
+    public bool mostrarMapaRecursos = false;
 
     private void Start()
     {
+    }
+
+    private void OnEnable()
+    {
+        Refineria.AlTomarRefineria += AlTomarRefineria;
+    }
+
+    private void OnDisable()
+    {
+        Refineria.AlTomarRefineria -= AlTomarRefineria;
+    }
+
+    private void AlTomarRefineria(Refineria refineria)
+    {
+        RecalculateInfluenceMap();
     }
 
     public void RecalculateInfluenceMap()
@@ -52,6 +78,11 @@ public class InfluenceMapManager : MonoBehaviour
 
         playerVisibility = new Dictionary<Tile, float>();
         aiVisibility = new Dictionary<Tile, float>();
+        playerFactoryInfluence = new Dictionary<Tile, float>();
+        aiFactoryInfluence = new Dictionary<Tile, float>();
+        neutralResourceInfluence = new Dictionary<Tile, float>();
+        playerRefineryInfluence = new Dictionary<Tile, float>();
+        aiRefineryInfluence = new Dictionary<Tile, float>();
 
         playerBrasero = new Dictionary<Tile, float>();
         AIBrasero = new Dictionary<Tile, float>();
@@ -69,6 +100,12 @@ public class InfluenceMapManager : MonoBehaviour
 
             playerBrasero[tile] = 0f;
             AIBrasero[tile] = 0f;
+            playerFactoryInfluence[tile] = 0f;
+            aiFactoryInfluence[tile] = 0f;
+
+            neutralResourceInfluence[tile] = 0f;
+            playerRefineryInfluence[tile] = 0f;
+            aiRefineryInfluence[tile] = 0f;
         }
 
         // Obtener las unidades actuales
@@ -92,6 +129,28 @@ public class InfluenceMapManager : MonoBehaviour
             ApplyUnitVisibility(unit, tiles);
         }
 
+        if (gridManager.fabricas != null)
+        {
+            foreach (Fabrica fab in gridManager.fabricas)
+            {
+                if (fab != null)
+                {
+                    ApplyFactoryVisibility(fab, tiles);
+                }
+            }
+        }
+
+        if (gridManager.refinerias != null)
+        {
+            foreach (Refineria refi in gridManager.refinerias)
+            {
+                if (refi != null && refi.owner != TurnType.None)
+                {
+                    ApplyRefineryVisibility(refi, tiles);
+                }
+            }
+        }
+
         // 2. Actualizar NieblaManager con lo que ve la IA ahora mismo
         if (nieblaManager != null)
         {
@@ -107,7 +166,7 @@ public class InfluenceMapManager : MonoBehaviour
             }
         }
 
-        // 4. Calcular la influencia enemiga PERCIBIDA por la IA (visibles + memoria con confianza)
+        // 4. Aqui es donde playerInfluence pasa a ser solo lo que ve la IA
         if (nieblaManager != null && usarNieblaEnMapa)
         {
             foreach (RegistroEnemigoMemoria contacto in nieblaManager.ObtenerContactosPercibidos())
@@ -123,6 +182,81 @@ public class InfluenceMapManager : MonoBehaviour
                 {
                     ApplyInfluenceFromSource(unit.Posicion, unit.ObtenerDatos().alcance, playerInfluence, tiles);
                 }
+            }
+        }
+
+        float fuerzaFabrica = 4f;
+
+        // 5. Calcular la influencia propia de la IA (fábricas reales de la IA)
+        if (gridManager.fabricas != null)
+        {
+            foreach (Fabrica fab in gridManager.fabricas)
+            {
+                if (fab != null && fab.owner == TurnType.AI)
+                {
+                    Vector2Int pos = new Vector2Int(
+                        Mathf.RoundToInt(fab.transform.position.x),
+                        Mathf.RoundToInt(fab.transform.position.y)
+                    );
+                    ApplyInfluenceFromSource(pos, fuerzaFabrica, aiFactoryInfluence, tiles);
+                }
+            }
+        }
+
+        // 6. Calcular la influencia de fábricas del Jugador (percibidas por niebla o reales)
+        if (nieblaManager != null && usarNieblaEnMapa)
+        {
+            foreach (Vector2Int posFabrica in nieblaManager.ObtenerFabricasPercibidas())
+            {
+                ApplyInfluenceFromSource(posFabrica, fuerzaFabrica, playerFactoryInfluence, tiles);
+            }
+        }
+        else if (gridManager.fabricas != null)
+        {
+            foreach (Fabrica fab in gridManager.fabricas)
+            {
+                if (fab != null && fab.owner == TurnType.Player)
+                {
+                    Vector2Int pos = new Vector2Int(
+                        Mathf.RoundToInt(fab.transform.position.x),
+                        Mathf.RoundToInt(fab.transform.position.y)
+                    );
+                    ApplyInfluenceFromSource(pos, fuerzaFabrica, playerFactoryInfluence, tiles);
+                }
+            }
+        }
+
+        float fuerzaRefineriaLibre = 5f;
+        float fuerzaRefineriaConquistada = 2f;
+
+        if (nieblaManager != null && usarNieblaEnMapa)
+        {
+            foreach (RegistroRefineriaMemoria refi in nieblaManager.ObtenerRefineriasPercibidas())
+            {
+                if (refi.owner == TurnType.None)
+                    ApplyInfluenceFromSource(refi.posicion, fuerzaRefineriaLibre, neutralResourceInfluence, tiles);
+                else if (refi.owner == TurnType.Player)
+                    ApplyInfluenceFromSource(refi.posicion, fuerzaRefineriaConquistada, playerRefineryInfluence, tiles);
+                else if (refi.owner == TurnType.AI)
+                    ApplyInfluenceFromSource(refi.posicion, fuerzaRefineriaConquistada, aiRefineryInfluence, tiles);
+            }
+        }
+        else if (gridManager.refinerias != null)
+        {
+            foreach (Refineria refi in gridManager.refinerias)
+            {
+                if (refi == null) continue;
+                Vector2Int pos = new Vector2Int(
+                    Mathf.RoundToInt(refi.transform.position.x),
+                    Mathf.RoundToInt(refi.transform.position.y)
+                );
+
+                if (refi.owner == TurnType.None)
+                    ApplyInfluenceFromSource(pos, fuerzaRefineriaLibre, neutralResourceInfluence, tiles);
+                else if (refi.owner == TurnType.Player)
+                    ApplyInfluenceFromSource(pos, fuerzaRefineriaConquistada, playerRefineryInfluence, tiles);
+                else if (refi.owner == TurnType.AI)
+                    ApplyInfluenceFromSource(pos, fuerzaRefineriaConquistada, aiRefineryInfluence, tiles);
             }
         }
 
@@ -237,6 +371,64 @@ public class InfluenceMapManager : MonoBehaviour
         }
     }
 
+    private void ApplyFactoryVisibility(Fabrica fab, List<Tile> tiles)
+    {
+        Vector2Int fabPosition = new Vector2Int(
+            Mathf.RoundToInt(fab.transform.position.x),
+            Mathf.RoundToInt(fab.transform.position.y)
+        );
+        int visibility = 3; 
+
+        foreach (Tile tile in tiles)
+        {
+            Vector2Int tilePosition = new Vector2Int(
+                Mathf.RoundToInt(tile.transform.position.x),
+                Mathf.RoundToInt(tile.transform.position.y)
+            );
+
+            int distance =
+                Mathf.Abs(fabPosition.x - tilePosition.x) +
+                Mathf.Abs(fabPosition.y - tilePosition.y);
+
+            if (distance <= visibility)
+            {
+                if (fab.owner == TurnType.Player)
+                    playerVisibility[tile] = 100f;
+                else if (fab.owner == TurnType.AI)
+                    aiVisibility[tile] = 100f;
+            }
+        }
+    }
+
+    private void ApplyRefineryVisibility(Refineria refi, List<Tile> tiles)
+    {
+        Vector2Int refiPosition = new Vector2Int(
+            Mathf.RoundToInt(refi.transform.position.x),
+            Mathf.RoundToInt(refi.transform.position.y)
+        );
+        int visibility = 2;
+
+        foreach (Tile tile in tiles)
+        {
+            Vector2Int tilePosition = new Vector2Int(
+                Mathf.RoundToInt(tile.transform.position.x),
+                Mathf.RoundToInt(tile.transform.position.y)
+            );
+
+            int distance =
+                Mathf.Abs(refiPosition.x - tilePosition.x) +
+                Mathf.Abs(refiPosition.y - tilePosition.y);
+
+            if (distance <= visibility)
+            {
+                if (refi.owner == TurnType.Player)
+                    playerVisibility[tile] = 100f;
+                else if (refi.owner == TurnType.AI)
+                    aiVisibility[tile] = 100f;
+            }
+        }
+    }
+
     private void CalculateSecurityLimits()
     {
         minSecurity = float.MaxValue;
@@ -337,12 +529,65 @@ public class InfluenceMapManager : MonoBehaviour
         return influenceTensionNormalized[tile];
     }
 
+    public float GetPlayerFactoryInfluence(Tile tile)
+    {
+        if (tile == null || playerFactoryInfluence == null || !playerFactoryInfluence.ContainsKey(tile))
+            return 0f;
+        return playerFactoryInfluence[tile];
+    }
+
+    public float GetAIFactoryInfluence(Tile tile)
+    {
+        if (tile == null || aiFactoryInfluence == null || !aiFactoryInfluence.ContainsKey(tile))
+            return 0f;
+        return aiFactoryInfluence[tile];
+    }
+
+    public float GetNeutralResourceInfluence(Tile tile)
+    {
+        if (tile == null || neutralResourceInfluence == null || !neutralResourceInfluence.ContainsKey(tile))
+            return 0f;
+        return neutralResourceInfluence[tile];
+    }
+
+    public float GetPlayerRefineryInfluence(Tile tile)
+    {
+        if (tile == null || playerRefineryInfluence == null || !playerRefineryInfluence.ContainsKey(tile))
+            return 0f;
+        return playerRefineryInfluence[tile];
+    }
+
+    public float GetAIRefineryInfluence(Tile tile)
+    {
+        if (tile == null || aiRefineryInfluence == null || !aiRefineryInfluence.ContainsKey(tile))
+            return 0f;
+        return aiRefineryInfluence[tile];
+    }
+
     private void VisualizarMapa()
     {
         foreach (Tile tile in gridManager.GetAllTiles())
         {
-            float player = playerInfluence[tile];
-            float ai = aiInfluence[tile];
+            float player = 0f;
+            float ai = 0f;
+
+            if (mostrarMapaUnidades)
+            {
+                player += playerInfluence[tile];
+                ai += aiInfluence[tile];
+            }
+
+            if (mostrarMapaFabricas)
+            {
+                player += playerFactoryInfluence[tile];
+                ai += aiFactoryInfluence[tile];
+            }
+
+            if (mostrarMapaRecursos)
+            {
+                player += playerRefineryInfluence[tile];
+                ai += aiRefineryInfluence[tile];
+            }
 
             bool hasPlayer = player > 0;
             bool hasAI = ai > 0;
@@ -352,13 +597,13 @@ public class InfluenceMapManager : MonoBehaviour
             float aiIntensity = Mathf.Clamp01(ai / 5f);
 
             // Colores base
-            Color playerLight = new Color(0.55f, 0.75f, 1f, 1f);
-            Color playerDark = new Color(0.05f, 0.25f, 0.8f, 1f);
+            Color playerLight = new Color(0.55f, 0.75f, 1f, 0.7f);
+            Color playerDark = new Color(0.05f, 0.25f, 0.8f, 0.7f);
 
-            Color aiLight = new Color(1f, 0.65f, 0.65f, 1f);
-            Color aiDark = new Color(0.8f, 0.05f, 0.05f, 1f);
+            Color aiLight = new Color(1f, 0.65f, 0.65f, 0.7f);
+            Color aiDark = new Color(0.8f, 0.05f, 0.05f, 0.7f);
 
-            Color purple = new Color(0.55f, 0.15f, 0.75f, 1f);
+            Color purple = new Color(0.55f, 0.15f, 0.75f, 0.7f);
 
             // Interpolar tonos según intensidad
             Color playerColor = Color.Lerp(playerLight, playerDark, playerIntensity);
@@ -373,6 +618,16 @@ public class InfluenceMapManager : MonoBehaviour
             {
                 tile.SetPlayerInfluenceColor(purple);
                 tile.SetAIInfluenceColor(Color.clear);
+            }
+
+            float neutral = mostrarMapaRecursos ? neutralResourceInfluence[tile] : 0f;
+            if (neutral > 0f && !hasPlayer && !hasAI)
+            {
+                float neutralIntensity = Mathf.Clamp01(neutral / 5f);
+                Color yellowLight = new Color(1f, 0.95f, 0.55f, 0.7f);
+                Color yellowDark = new Color(0.95f, 0.7f, 0.05f, 0.7f);
+                tile.SetPlayerInfluenceColor(Color.Lerp(yellowLight, yellowDark, neutralIntensity));
+                hasPlayer = true;
             }
 
             tile.SetPlayerInfluence(hasPlayer);

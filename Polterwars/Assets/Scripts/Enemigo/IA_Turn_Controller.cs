@@ -18,14 +18,18 @@ public class IA_Turn_Controller : MonoBehaviour
         //CREAR DICCIONARIO DE ARBOLES DE COMPORTAMIENTO
         behaviour_trees_database = new Dictionary<UnitType, Task>(); //esto a lo mejor tengo que mandarlo al blackboard no se
 
-        Task peon_BT = new Generic_Behaviour_Tree();
+        Task peon_BT = new Peon_Behaviour_Tree();
         Task aranya_BT = new Aranya_Behaviour_Tree();
+        Task oso_BT = new Oso_Behaviour_Tree();
+        Task vudu_BT = new Vudu_Behaviour_Tree();
         Task bailarina_BT = new Bailarina_Behaviour_Tree();
         Task mono_BT = new Bailarina_Behaviour_Tree();
         general_BT = new General_Economia();
 
         peon_BT.create_node();
         aranya_BT.create_node();
+        oso_BT.create_node();
+        vudu_BT.create_node();
         bailarina_BT.create_node();
         mono_BT.create_node();
         general_BT.create_node();
@@ -33,6 +37,8 @@ public class IA_Turn_Controller : MonoBehaviour
 
         behaviour_trees_database.Add(UnitType.Peon, peon_BT);
         behaviour_trees_database.Add(UnitType.Aranya, aranya_BT);
+        behaviour_trees_database.Add(UnitType.Oso, oso_BT);
+        behaviour_trees_database.Add(UnitType.Vudu, vudu_BT);
         behaviour_trees_database.Add(UnitType.Bailarina, bailarina_BT);
         behaviour_trees_database.Add(UnitType.Mono, mono_BT);
 
@@ -42,8 +48,10 @@ public class IA_Turn_Controller : MonoBehaviour
         Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
         lista_unidades_IA = new List<Unidad>();
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
-        //lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
-        //lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(30, 9), TurnType.AI));
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Oso, new Vector2Int(20, 16), TurnType.AI));
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Vudu, new Vector2Int(18, 16), TurnType.AI));
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(30, 9), TurnType.AI));
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(30, 9), TurnType.AI));
 
         //Inicializar blackboard
@@ -69,7 +77,8 @@ public class IA_Turn_Controller : MonoBehaviour
     {
         for (int repeticion = 0; repeticion < 3; repeticion++)
         {
-
+            int index = 3;
+            Unidad unidad_aleatoria = lista_unidades_IA[index]; 
             // Espera los segundos configurados en el Inspector
             yield return new WaitForSeconds(retardoTurnoIA);
 

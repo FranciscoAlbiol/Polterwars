@@ -93,7 +93,20 @@ public class Fabrica : MonoBehaviour
 
         if (vida_actual <= 0)
         {
+            GridManager gridManager = FindObjectOfType<GridManager>();
+            if (gridManager != null)
+            {
+                gridManager.fabricas.Remove(this);
+            }
+
+            InfluenceMapManager influenceMap = FindObjectOfType<InfluenceMapManager>();
+
             Destroy(gameObject);
+
+            if (influenceMap != null)
+            {
+                influenceMap.ActualizarMapaTrasEliminarUnidad();//actualizar mapa tras eliminar fabrica
+            }
         }
     }
 
