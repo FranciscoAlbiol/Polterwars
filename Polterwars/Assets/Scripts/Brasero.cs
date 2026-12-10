@@ -29,8 +29,10 @@ public class Brasero : MonoBehaviour
     }
 
     private void ConfigurarBrasero() {
-        Fabrica nuevaFabrica = Instantiate(prefabFabrica);
-        nuevaFabrica.Configurar(TipoFabrica.Brasero, equipo, posicion);
+        //Fabrica nuevaFabrica = Instantiate(prefabFabrica);
+        //nuevaFabrica.Configurar(TipoFabrica.Brasero, equipo, posicion);
+        fabrica_brasero = Instantiate(prefabFabrica);
+        fabrica_brasero.Configurar(TipoFabrica.Brasero, equipo, posicion);
 
         setRadioAtaque();
     }
@@ -44,19 +46,50 @@ public class Brasero : MonoBehaviour
         mat_manager.dar_materiales(100, Tipos_Material.Almas, equipo);
     }
 
-    private void setRadioAtaque() {
-        Unidad unidad_auxiliar = new Unidad();
-        unidad_auxiliar.Configurar(UnitType.Bailarina, new Vector2Int(-1, -1), equipo);
+    // private void setRadioAtaque() {
+    //     Unidad unidad_auxiliar = new Unidad();
+    //     unidad_auxiliar.Configurar(UnitType.Bailarina, new Vector2Int(-1, -1), equipo);
 
-        ControladorMovimiento controlador = unidad_auxiliar.controlador;
-        GridDatos gridDatos = controlador.ObtenerDatosGrid();
+    //     ControladorMovimiento controlador = unidad_auxiliar.controlador;
+    //     GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        radio_ataque = Dijkstra.CalcularRadio( //La bailarina esta aqui porque es la que menos restricciones tiene para el calculo de terreno
-            gridDatos,
-            posicion,
-            unidad_auxiliar,
-            5
-        );
+    //     radio_ataque = Dijkstra.CalcularRadio( //La bailarina esta aqui porque es la que menos restricciones tiene para el calculo de terreno
+    //         gridDatos,
+    //         posicion,
+    //         unidad_auxiliar,
+    //         5
+    //     );
+    // }
+
+    private void setRadioAtaque()
+    {
+        radio_ataque = new RadioAccion();
+
+        for (int x = -5; x <= 5; x++)
+        {
+            for (int y = -5; y <= 5; y++)
+            {
+                int distancia = Mathf.Abs(x) + Mathf.Abs(y);
+
+                if (distancia <= 5)
+                {
+                    Vector2Int casilla = new Vector2Int(
+                        posicion.x + x,
+                        posicion.y + y
+                    );
+
+                    Tile tile = grid_manager.GetTile(casilla);
+
+                    if (tile != null)
+                    {
+                        radio_ataque.AnadirCasilla(casilla, distancia);
+                    }
+                }
+            }
+        }
+
+        Debug.Log("Radio de ataque del brasero calculado. Casillas: " +
+            radio_ataque.Costes.Count);
     }
 
     private void AtacarCercania() {

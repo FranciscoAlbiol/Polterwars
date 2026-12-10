@@ -93,10 +93,10 @@ public class IA_Turn_Controller : MonoBehaviour
 
             Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
 
-            //unit_task.SetUnidad(unidad_aleatoria);
-            //unit_task.run();
+            unit_task.SetUnidad(unidad_aleatoria);
+            unit_task.run();
 
-            general_BT.run();
+            //general_BT.run();
         }
 
         if (TurnManager.Instance != null && TurnManager.Instance.IsAITurn())

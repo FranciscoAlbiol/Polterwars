@@ -507,4 +507,60 @@ public class ControladorMovimiento : MonoBehaviour
 
         panelAccionesUnidad.transform.position = posicionPantalla;
     }
+
+    public void SeleccionarFabrica(Fabrica fabrica)
+    {
+        if (!ordenEnCurso)
+            return;
+
+        if (unidadDeLaOrden == null ||
+            unidadSeleccionada != unidadDeLaOrden)
+            return;
+
+        if (modoActual != ModoAccion.Atacar)
+            return;
+
+        if (unidadDeLaOrden.haAtacado)
+            return;
+
+        if (fabrica.Owner != TurnType.AI)
+            return;
+
+        bool ataqueRealizado = AtacarFabrica(unidadDeLaOrden, fabrica);
+
+        if (ataqueRealizado)
+        {
+            unidadDeLaOrden.haAtacado = true;
+
+            ActualizarBotonesAccion();
+            modoActual = ModoAccion.Ninguno;
+        }
+    }
+
+    public bool AtacarFabrica(Unidad unidad_atacante, Fabrica fabrica_atacada)
+    {
+        if (EstaEnAlcanceDeAtaque(unidad_atacante, fabrica_atacada))
+        {
+            Debug.Log("¡La unidad está atacando una fábrica!");
+
+            int ataque_unidad = unidad_atacante.ObtenerAtaque();
+
+            fabrica_atacada.PerderVida(ataque_unidad);
+
+            return true;
+        }
+
+        Debug.Log("La fábrica está fuera del alcance de ataque.");
+
+        return false;
+    }
+
+    private bool EstaEnAlcanceDeAtaque(Unidad atacante, Fabrica objetivo)
+    {
+        int distancia =
+            Mathf.Abs(atacante.Posicion.x - objetivo.posicion.x) +
+            Mathf.Abs(atacante.Posicion.y - objetivo.posicion.y);
+
+        return distancia <= atacante.ObtenerAlcance();
+    }
 }

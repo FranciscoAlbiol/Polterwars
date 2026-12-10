@@ -276,7 +276,7 @@ public class Generic_Atacar : Task
     }
 }
 
-public class Generic_ComprobarEnemigosRango : Task
+public class Generic_ComprobarEnemigosRango : Task //AQUI YA NO USA DIJKSTRA
 {
     private Generic_Atacar nodoAtacar;
 
@@ -287,33 +287,29 @@ public class Generic_ComprobarEnemigosRango : Task
 
     public override bool run()
     {
-        if (unidad == null || GameManager.gameManager == null || GameManager.gameManager.lista_unidades_jugador == null)
+        if (unidad == null ||
+            GameManager.gameManager == null ||
+            GameManager.gameManager.lista_unidades_jugador == null)
             return false;
 
         int alcance_atacante = unidad.ObtenerAlcance();
-        ControladorMovimiento controlador = unidad.controlador;
-        GridDatos gridDatos = controlador.ObtenerDatosGrid();
-
-        RadioAccion radio_ataque = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            alcance_atacante
-        );
-
-        if (radio_ataque == null)
-            return false;
 
         foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
         {
-            if (u != null && radio_ataque.EsAlcanzable(u.Posicion))
+            if (u == null || u.owner == unidad.owner)
+                continue;
+
+            int distancia = Mathf.Abs(unidad.Posicion.x - u.Posicion.x)
+                          + Mathf.Abs(unidad.Posicion.y - u.Posicion.y);
+
+            if (distancia <= alcance_atacante)
             {
                 SetUnidadAtacada(u);
                 return true;
             }
         }
 
-        return false; // no habia unidades en rango
+        return false;
     }
 
     private void SetUnidadAtacada(Unidad u)
@@ -324,6 +320,55 @@ public class Generic_ComprobarEnemigosRango : Task
         }
     }
 }
+
+// public class Generic_ComprobarEnemigosRango : Task
+// {
+//     private Generic_Atacar nodoAtacar;
+
+//     public Generic_ComprobarEnemigosRango(Generic_Atacar nodoAtacar)
+//     {
+//         this.nodoAtacar = nodoAtacar;
+//     }
+
+//     public override bool run()
+//     {
+//         if (unidad == null || GameManager.gameManager == null || GameManager.gameManager.lista_unidades_jugador == null)
+//             return false;
+
+//         int alcance_atacante = unidad.ObtenerAlcance();
+//         ControladorMovimiento controlador = unidad.controlador;
+//         GridDatos gridDatos = controlador.ObtenerDatosGrid();
+
+//         RadioAccion radio_ataque = Dijkstra.CalcularRadio(
+//             gridDatos,
+//             unidad.Posicion,
+//             unidad,
+//             alcance_atacante
+//         );
+
+//         if (radio_ataque == null)
+//             return false;
+
+//         foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
+//         {
+//             if (u != null && radio_ataque.EsAlcanzable(u.Posicion))
+//             {
+//                 SetUnidadAtacada(u);
+//                 return true;
+//             }
+//         }
+
+//         return false; // no habia unidades en rango
+//     }
+
+//     private void SetUnidadAtacada(Unidad u)
+//     {
+//         if (nodoAtacar != null)
+//         {
+//             nodoAtacar.unidad_atacada = u;
+//         }
+//     }
+// }
 
 public class Generic_ElegirAtacar : Task
 {

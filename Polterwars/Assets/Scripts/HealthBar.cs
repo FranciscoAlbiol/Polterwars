@@ -8,6 +8,7 @@ public class HealthBar : MonoBehaviour
     [SerializeField] private Slider barraVida;
 
     private Unidad unidad;
+    private Fabrica fabrica;
     private CanvasGroup canvasGroup;
 
     private bool ratonEncima = false;
@@ -17,24 +18,38 @@ public class HealthBar : MonoBehaviour
 
     private void Start()
     {
-        unidad = GetComponentInParent<Unidad>();
         canvasGroup = GetComponent<CanvasGroup>();
 
-        // La barra empieza oculta.
+        unidad = GetComponentInParent<Unidad>();
+        fabrica = GetComponentInParent<Fabrica>();
+
         Ocultar();
 
-        unidad.VidaCambiada += ActualizarBarra;
+        if (unidad != null)
+        {
+            unidad.VidaCambiada += ActualizarBarra;
 
-        ActualizarBarra(
-            unidad.vida_actual,
-            unidad.ObtenerVidaMax()
-        );
+            ActualizarBarra(
+                unidad.vida_actual,
+                unidad.ObtenerVidaMax()
+            );
+        }
+        else if (fabrica != null)
+        {
+            fabrica.VidaCambiada += ActualizarBarra;
+
+            ActualizarBarra(
+                fabrica.vida_actual,
+                fabrica.ObtenerVidaMax()
+            );
+        }
     }
 
     private void ActualizarBarra(int vidaActual, int vidaMaxima)
     {
         barraVida.maxValue = vidaMaxima;
-        barraVida.value = vidaActual;
+        barraVida.value = Mathf.Clamp(vidaActual, 0, vidaMaxima);
+        Debug.Log("HEALTHBAR: Actualizando vida: " + vidaActual + "/" + vidaMaxima);
     }
 
     public void MostrarPorHover(bool mostrar)
@@ -80,19 +95,22 @@ public class HealthBar : MonoBehaviour
 
     private void Mostrar()
     {
-        canvasGroup.alpha = 1;
+        if (canvasGroup != null)
+            canvasGroup.alpha = 1;
     }
 
     private void Ocultar()
     {
-        canvasGroup.alpha = 0;
+        if (canvasGroup != null)
+            canvasGroup.alpha = 0;
     }
 
     private void OnDestroy()
     {
         if (unidad != null)
-        {
             unidad.VidaCambiada -= ActualizarBarra;
-        }
+
+        if (fabrica != null)
+            fabrica.VidaCambiada -= ActualizarBarra;
     }
 }

@@ -42,6 +42,15 @@ public class GestorFabricas : MonoBehaviour
         return nuevaFabrica;
     }
 
+    private void Start()
+    {
+        CrearFabrica(
+            TipoFabrica.RelojAveriado,
+            new Vector2Int(25, 15),
+            TurnType.AI
+        );
+    }
+
     private bool PuedeConstruirFabrica(TipoFabrica tipo, TurnType duenyo)
     {
         FabricaData datos = prefabFabrica.ObtenerDatos(tipo);

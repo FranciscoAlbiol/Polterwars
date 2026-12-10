@@ -113,7 +113,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0.007, y: 0.787}
+  m_AnchoredPosition: {x: 0.018, y: 1.077}
   m_SizeDelta: {x: 105.473, y: 15.5312}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!223 &5169519403037935726
@@ -464,7 +464,14 @@ MonoBehaviour:
   seleccionada: 0
   owner: 1
   vida_actual: 10
+  haMovido: 0
+  haAtacado: 0
   controlador: {fileID: 0}
+  objetivo_actual:
+    tipo: 0
+    posicion_objetivo: {x: 0, y: 0}
+    prioridad: 0
+    cancelablePorDefensa: 0
 --- !u!1 &7305963215795046023
 GameObject:
   m_ObjectHideFlags: 0
