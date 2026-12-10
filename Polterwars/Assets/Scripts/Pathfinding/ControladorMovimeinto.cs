@@ -393,6 +393,7 @@ public class ControladorMovimiento : MonoBehaviour
                                 + influenceMapManager.GetAIFactoryInfluence(tile);//Construye donde tiene m�s influencia que la ia
 
         if (influenciaJugadorTotal - influenciaIATotal <= 0)
+        if (influenceMapManager.GetPlayerVisibility(tile) <= 0f)//Si no es visible no puede construir
             return;
 
         panelConstruccion.SetActive(true);
