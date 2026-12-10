@@ -2,135 +2,195 @@ using UnityEngine;
 using System.Collections.Generic;
 
 
-public class Peon_Behaviour_Tree : Task //raiz
+public class Peon_Behaviour_Tree : Task // raiz
 {
-    public override void add_hijos() { //El orden IMPORTA: Añadir de mas a menos prioritario / más condiciones a menos condiciones
+    public override void add_hijos()
+    {
+        // El orden IMPORTA: Se har� primero la de arriba, �ltimo la de abajo, etc.
+        hijos.Add(new Peon_ElegirPrioridad());
         hijos.Add(new Peon_ElegirAtacar());
-        hijos.Add(new Peon_ElegirMoverse());
     }
 
-    public override bool run() { //esto es un SELECTOR -> si tuviera mas hijos, seguiria probando hasta encontrar uno que pueda hacer (o hasta que se quede sin)
-        foreach (Task c in hijos) {
+    public override bool run() // Lo he cambiado a una secuencia -> Decide a d�nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
+    {                          // Ya veremos si es mejor invertir el orden, igual s� lo es. Una secuencia sigue hasta que uno da false, si se a�aden m�s hijos pues sigue hasta que o se quede sin hijos o uno de false.
+        foreach (Task c in hijos)
+        {
+            if (!c.run())
+                return false;
+        }
+
+        return true;
+    }
+}
+
+public class Peon_ElegirPrioridad : Task
+{
+    public override void add_hijos()
+    {
+        // El orden IMPORTA: de mayor a menor prioridad.
+        hijos.Add(new Peon_ElegirHuir());
+        hijos.Add(new Peon_EjecutarOrdenIA());
+        hijos.Add(new Peon_AvanzarBrasero());
+    }
+
+    public override bool run() // SELECTOR
+    {
+        foreach (Task c in hijos)
+        {
             if (c.run())
                 return true;
         }
 
         return false;
     }
-
 }
 
 //----------------------------------------------------------------------------------
+
 //------------------------------
-// MOVIMIENTO DEL PEON
-//-----------------------------
+// HUIDA
+//------------------------------
 
-public class Peon_Movimiento : Task
+public class Peon_ElegirHuir : Task //Secuencia de huida.
 {
-    public override bool run() {
-        /*Vector2Int random_ass_pos = new Vector2Int(7, 3);
-        unidad.MoverA(random_ass_pos);*/
+    public override void add_hijos()
+    {
+        hijos.Add(new Peon_ComprobarVidaBaja());
+        hijos.Add(new Peon_Huir());
+    }
 
-        RadioAccion radioAccion = CalcularDikstra();
-
-        Vector2Int destino = ObtenerCasillaMasAbajo(radioAccion, unidad.Posicion);
-        EjecutarMovimiento(destino, radioAccion);
-
+    public override bool run()
+    {
+        foreach (Task c in hijos)
+        {
+            if (!c.run())
+                return false;
+        }
 
         return true;
     }
+}
 
-    private RadioAccion CalcularDikstra() {
+public class Peon_ComprobarVidaBaja : Task //Comprueba si su vida es igual o menor al 20% de su vida m�xima.
+{
+    public override bool run()
+    {
+        if (unidad == null)
+            return false;
+
+        int vidaMaxima = unidad.ObtenerVidaMax();
+
+        if (vidaMaxima <= 0)
+            return false;
+
+        return unidad.vida_actual <= vidaMaxima * 0.2f;
+    }
+}
+
+public class Peon_Huir : Task //...Huye.
+{
+    public override bool run()
+    {
+        // Esta parte me va a dar pesadillas. Pero a�n no. A�n no.
+
+        return false;
+    }
+}
+
+//------------------------------
+// CUMPLIR �RDENES DELA IA GENERAL
+//------------------------------
+
+public class Peon_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General y, si existe, la ejecuta.
+{
+    public override bool run()
+    {
+        Task tarea_IA_general;
+        Blackboard.TryLeerBlackboard("objetivo_peon", out tarea_IA_general);
+        if (tarea_IA_general != null) return tarea_IA_general.run();
+        return false;
+    }
+}
+
+//------------------------------
+// TAREAS A LAS QUE RESPONDE DESDE LA IA GENERAL (Lista de tareas que la Ia general puede pedirle)
+//------------------------------
+
+
+
+//------------------------------
+// AVANZAR HACIA EL BRASERO
+//------------------------------
+
+public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
+{
+    private readonly Vector2Int posicionBrasero = new Vector2Int(0, 0);
+
+    public override bool run()
+    {
+        if (unidad == null)
+            return true;
+
+        //Si ya est� en el brasero, no se mueve y devuelve true; as� el secuenciador no explota. Estar en el brasero directamente ser� imposible cuando lo creemos, pero por ahora sirve.
+        if (unidad.Posicion == posicionBrasero)
+            return true;
+
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioActual = Dijkstra.CalcularRadio(
+        RadioAccion radioAccion = Dijkstra.CalcularRadio(
             gridDatos,
             unidad.Posicion,
             unidad,
             unidad.PuntosMovimiento
         );
 
-        return radioActual;
-    }
-
-    private Vector2Int ObtenerCasillaMasAbajo(RadioAccion radio, Vector2Int posicionActual)
-    {
-        Vector2Int mejorCasilla = default;
-        bool found = false;
-        int menorY = int.MaxValue;
-        int menorCosteEnEseY = int.MaxValue;
-
-        foreach (var par in radio.Costes)
-        {
-            Vector2Int pos = par.Key;
-            int coste = par.Value;
-
-            if (pos == posicionActual || coste <= 0)
-                continue;
-
-
-            if (!found || pos.y < menorY || (pos.y == menorY && coste < menorCosteEnEseY))
-            {
-                found = true;
-                menorY = pos.y;
-                menorCosteEnEseY = coste;
-                mejorCasilla = pos;
-            }
-        }
-
-        return mejorCasilla;
-    }
-
-    private bool EjecutarMovimiento(Vector2Int destino, RadioAccion radioActual)
-    {
-        Debug.Log("Destino: " + destino);
-        ControladorMovimiento controlador = unidad.controlador;
-        GridDatos gridDatos = controlador.ObtenerDatosGrid();
-
-        if (!radioActual.EsAlcanzable(destino))
-            return false;
+        if (radioAccion == null)
+            return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
-            destino,
+            posicionBrasero,
             unidad,
             CriterioTactico.EvitarEnemigos,
             controlador.influenceMapManager
         );
 
-        if (camino == null || camino.Count - 1 <= 0)
-            return false;
+        if (camino == null || camino.Count < 2)
+            return true;
 
-        unidad.MoverA(destino);
-        bool puedeTomar = gridDatos.Puede_Tomar_Refineria(destino, TurnType.AI);
+        Vector2Int destino = unidad.Posicion;
 
-        return true;
-    }
+        foreach (Vector2Int casilla in camino)
+        {
+            if (casilla == unidad.Posicion)
+                continue;
 
-}
+            if (!radioAccion.EsAlcanzable(casilla))
+                break;
 
-public class Peon_ElegirMoverse : Task
-{
-    public override void add_hijos() {
-        hijos.Add(new Peon_Movimiento());
-    }
-
-    public override bool run() { //esto es un SELECTOR
-        foreach (Task c in hijos) {
-            if (c.run())
-                return true;
+            destino = casilla;
         }
 
-        return false;
+        if (destino == unidad.Posicion)
+            return true;
+
+        Debug.Log("Tropa avanza hacia el brasero: " + destino);
+
+        unidad.MoverA(destino);
+
+        return true;
+
+        //Est� todo puesto a true porque si este bicho devuelve false entonces nunca har� la comprobaci�n de ataque despu�s. Solo da false si unidad es null.
     }
 }
 
 //----------------------------------------------------------------------------------
+
 //------------------------------
-// ATAQUE DEL PEON
-//-----------------------------
+// ATAQUE
+//------------------------------
 
 //* Si tengo a alguien al lado, le ataco
 
@@ -149,6 +209,7 @@ public class Peon_Atacar : Task
         Debug.Log(unidad_atacada.ObtenerDatos().tipo);
         int ataque_unidad = unidad.ObtenerAtaque();
         unidad_atacada.PerderVida(ataque_unidad);
+        if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque_unidad);
 
         unidad_atacada = null;
         return true;
