@@ -27,6 +27,9 @@ public class InfluenceMapManager : MonoBehaviour
     private Dictionary<Tile, float> playerVisibility;
     private Dictionary<Tile, float> aiVisibility;
 
+    // Mapa de influencia de brasero
+    private Dictionary<Tile, float> playerBrasero;
+    private Dictionary<Tile, float> AIBrasero;
     // Mapas de influencia de fábricas
     private Dictionary<Tile, float> playerFactoryInfluence;
     private Dictionary<Tile, float> aiFactoryInfluence;
@@ -66,10 +69,13 @@ public class InfluenceMapManager : MonoBehaviour
     {
         playerInfluence = new Dictionary<Tile, float>();
         aiInfluence = new Dictionary<Tile, float>();
+
         playerInfluenceNormalized = new Dictionary<Tile, float>();
         aiInfluenceNormalized = new Dictionary<Tile, float>();
+
         influenceDifferenceNormalized = new Dictionary<Tile, float>();
         influenceTensionNormalized = new Dictionary<Tile, float>();
+
         playerVisibility = new Dictionary<Tile, float>();
         aiVisibility = new Dictionary<Tile, float>();
         playerFactoryInfluence = new Dictionary<Tile, float>();
@@ -77,6 +83,9 @@ public class InfluenceMapManager : MonoBehaviour
         neutralResourceInfluence = new Dictionary<Tile, float>();
         playerRefineryInfluence = new Dictionary<Tile, float>();
         aiRefineryInfluence = new Dictionary<Tile, float>();
+
+        playerBrasero = new Dictionary<Tile, float>();
+        AIBrasero = new Dictionary<Tile, float>();
 
         List<Tile> tiles = gridManager.GetAllTiles();
 
@@ -89,6 +98,8 @@ public class InfluenceMapManager : MonoBehaviour
             playerVisibility[tile] = 0f;
             aiVisibility[tile] = 0f;
 
+            playerBrasero[tile] = 0f;
+            AIBrasero[tile] = 0f;
             playerFactoryInfluence[tile] = 0f;
             aiFactoryInfluence[tile] = 0f;
 
@@ -253,9 +264,9 @@ public class InfluenceMapManager : MonoBehaviour
         //MostrarResultadosVisibilidad();
 
         CalculateNormalizedInfluenceMaps();
+        CalculateBraseroInfluenceMaps(tiles);
 
         VisualizarMapa();
-
 
     }
 
@@ -749,6 +760,123 @@ public class InfluenceMapManager : MonoBehaviour
             normalized[entry.Key] = result;
         }
     }
+
+
+    //-----------------------------
+    //     BRASERO
+    //-----------------------------
+    private void CalculateBraseroInfluenceMaps(List<Tile> tiles)
+    {
+        Brasero[] braseros = FindObjectsByType<Brasero>(FindObjectsSortMode.None);
+
+        foreach (Brasero brasero in braseros)
+        {
+            if (brasero == null) continue;
+
+            Vector2Int pos = new Vector2Int(
+                Mathf.RoundToInt(brasero.transform.position.x),
+                Mathf.RoundToInt(brasero.transform.position.y)
+            );
+
+            if (brasero.equipo == TurnType.Player)
+            {
+                ApplyBraseroInfluenceFromSource(pos, 100f, playerBrasero, tiles, MAX_INFLUENCE_DISTANCE);
+            }
+            else if (brasero.equipo == TurnType.AI)
+            {
+                ApplyBraseroInfluenceFromSource(pos, 100f, AIBrasero, tiles, MAX_INFLUENCE_DISTANCE);
+            }
+        }
+    }
+
+    private void ApplyBraseroInfluenceFromSource(
+        Vector2Int sourcePosition,
+        float maxValue,
+        Dictionary<Tile, float> targetMap,
+        List<Tile> tiles,
+        int maxDistance)
+    {
+        foreach (Tile tile in tiles)
+        {
+            Vector2Int tilePosition = new Vector2Int(
+                Mathf.RoundToInt(tile.transform.position.x),
+                Mathf.RoundToInt(tile.transform.position.y)
+            );
+
+            int distance =
+                Mathf.Abs(sourcePosition.x - tilePosition.x) +
+                Mathf.Abs(sourcePosition.y - tilePosition.y);
+
+            if (distance <= maxDistance)
+            {
+                float value = maxValue * (1f - (float)distance / maxDistance);
+                targetMap[tile] = Mathf.Max(targetMap[tile], value);
+            }
+        }
+    }
+
+    public float GetPlayerBraseroValue(Tile tile)
+    {
+        if (tile == null || playerBrasero == null || !playerBrasero.ContainsKey(tile))
+            return 0f;
+
+        return playerBrasero[tile];
+    }
+
+    public float GetAIBraseroValue(Tile tile)
+    {
+        if (tile == null || AIBrasero == null || !AIBrasero.ContainsKey(tile))
+            return 0f;
+
+        return AIBrasero[tile];
+    }
+
+    // Mqxima cercania de alguna unidad de la IA al brasero del jugador (0 a 100)
+    public float GetMaxAIProximityToPlayerBrasero()
+    {
+        if (units == null || playerBrasero == null) return 0f;
+
+        float maxProximity = 0f;
+        foreach (Unidad u in units)
+        {
+            if (u == null || u.owner != TurnType.AI) continue;
+
+            Tile tile = gridManager.GetTile(u.Posicion); // Ajusta al método real de tu GridManager
+            maxProximity = Mathf.Max(maxProximity, GetPlayerBraseroValue(tile));
+        }
+        return maxProximity;
+    }
+
+    // Maxima cercania de unidades enemigas al brasero de la IA (0 a 100)
+    public float GetMaxEnemyProximityToAIBrasero()
+    {
+        if (AIBrasero == null) return 0f;
+
+        float maxThreat = 0f;
+
+        if (nieblaManager != null && usarNieblaEnMapa)
+        {
+            foreach (RegistroEnemigoMemoria contacto in nieblaManager.ObtenerContactosPercibidos())
+            {
+                Tile tile = gridManager.GetTile(contacto.posicion); // Ajusta si usa Vector2Int/Vector3
+                maxThreat = Mathf.Max(maxThreat, GetAIBraseroValue(tile) * contacto.confianza);
+            }
+        }
+        else if (units != null)
+        {
+            foreach (Unidad u in units)
+            {
+                if (u == null || u.owner != TurnType.Player) continue;
+
+                Tile tile = gridManager.GetTile(u.Posicion);
+                maxThreat = Mathf.Max(maxThreat, GetAIBraseroValue(tile));
+            }
+        }
+
+        return maxThreat;
+    }
+
+    
 
 
 }

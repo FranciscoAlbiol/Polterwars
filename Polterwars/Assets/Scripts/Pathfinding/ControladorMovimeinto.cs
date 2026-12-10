@@ -71,14 +71,7 @@ public class ControladorMovimiento : MonoBehaviour
 
         if (radioActual.EsAlcanzable(destino))
         {
-            caminoActual = AStar.CalcularCamino(
-                gridDatos,
-                unidadSeleccionada.Posicion,
-                destino,
-                unidadSeleccionada,
-                CriterioTactico.Ninguno,
-                influenceMapManager
-            );
+            caminoActual = radioActual.ObtenerCamino(unidadSeleccionada.Posicion, destino); //Usa Dijsktra
 
             foreach (Vector2Int posicion in caminoActual)
             {
@@ -129,14 +122,7 @@ public class ControladorMovimiento : MonoBehaviour
         if (!radioActual.EsAlcanzable(destino))
             return;
 
-        List<Vector2Int> camino = AStar.CalcularCamino(
-            gridDatos,
-            unidadSeleccionada.Posicion,
-            destino,
-            unidadSeleccionada,
-            CriterioTactico.Ninguno,
-            influenceMapManager
-        );
+        List<Vector2Int> camino = radioActual.ObtenerCamino(unidadSeleccionada.Posicion, destino);//Usa Dijsktra
 
 
         if (camino.Count -1 <=0)

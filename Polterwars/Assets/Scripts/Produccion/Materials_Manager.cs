@@ -39,10 +39,10 @@ public class Materials_Manager : MonoBehaviour
         materiales_jugador.Add(Tipos_Material.Almas, 1000);
 
         materiales_IA = new Dictionary<Tipos_Material, int>();
-        materiales_IA.Add(Tipos_Material.Madera, 0);
-        materiales_IA.Add(Tipos_Material.Hojalata, 0);
-        materiales_IA.Add(Tipos_Material.Algodon, 0);
-        materiales_IA.Add(Tipos_Material.Almas, 0);
+        materiales_IA.Add(Tipos_Material.Madera, 1000);
+        materiales_IA.Add(Tipos_Material.Hojalata, 1000);
+        materiales_IA.Add(Tipos_Material.Algodon, 1000);
+        materiales_IA.Add(Tipos_Material.Almas, 1000);
         
     }
 
@@ -58,6 +58,16 @@ public class Materials_Manager : MonoBehaviour
         else {
             materiales_IA[material] += cantidad;
         }
+    }
+
+    public int ComprobarCantidadMateriales(Tipos_Material material, TurnType jugador) {
+        if (jugador == TurnType.Player)
+            return materiales_jugador[material];
+
+        if (jugador == TurnType.AI)
+            return materiales_IA[material];
+        
+        return -1;
     }
 
     public bool TieneMateriales(int cantidad, Tipos_Material material, TurnType jugador)

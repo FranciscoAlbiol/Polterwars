@@ -34,6 +34,8 @@ public class Unidad : MonoBehaviour
     [HideInInspector] // Hides var below
     public ControladorMovimiento controlador;
 
+    public OrdenUnidad objetivo_actual = default;
+
     private void Awake()
     {
         InicializarBaseDatos();
@@ -179,6 +181,7 @@ public class Unidad : MonoBehaviour
             healthBar.MostrarPorAtaque();
         }
 
+        
         if(vida_actual <= 0){
             GameManager.gameManager.remove_from_player_list(this);
 

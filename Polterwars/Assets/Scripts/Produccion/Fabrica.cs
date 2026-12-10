@@ -15,6 +15,7 @@ public class Fabrica : MonoBehaviour
 
     public TurnType owner = TurnType.None;
     public int vida_actual;
+    public Vector2Int posicion;
 
     private FabricaData datos;
     private SpriteRenderer sprite;
@@ -40,6 +41,7 @@ public class Fabrica : MonoBehaviour
     {
         tipo = nuevoTipo;
         owner = nuevoOwner;
+        posicion = nuevaPosicion;
 
         datos = null;
         if(database_array != null) {

@@ -6,7 +6,9 @@ public class IAGeneral_Behaviour_Tree : Task // raiz
 {
     public override void add_hijos()
     {
+        hijos.Add(new General_Defensa());
         hijos.Add(new General_Economia());
+        hijos.Add(new General_Ataque());
     }
 
     public override bool run()
@@ -31,11 +33,31 @@ public class General_Economia : Task //Raiz de ECONOMIA
 {
     public override void add_hijos()
     {
-        hijos.Add(new General_ComprobarMateriales());
-        hijos.Add(new Generic_Huir());
+        hijos.Add(new General_SeNecesitanMateriales());
+        hijos.Add(new General_GestionProduccion());
     }
 
     public override bool run()
+    {
+        foreach (Task c in hijos)
+        {
+            if (c.run())
+                return true;
+        }
+
+        return false;
+    }
+}
+
+public class General_SeNecesitanMateriales : Task
+{
+    public override void add_hijos()
+    {
+        hijos.Add(new General_ComprobarMateriales());
+        hijos.Add(new General_BuscarRefinerias());
+    }
+
+    public override bool run() //SECUENCIA
     {
         foreach (Task c in hijos)
         {
@@ -49,38 +71,385 @@ public class General_Economia : Task //Raiz de ECONOMIA
 
 public class General_ComprobarMateriales : Task //Comprueba si hay algun material que tenga menos de la cantidad minima
 {
-    //MIN = lo necesario para poder construir una de cada unidad
+    private List<(int cantidad, Tipos_Material tipo)> materialesNecesitados = new List<(int, Tipos_Material)>();
+
+    //MIN = lo necesario para poder construir una de cada unidad (aproximado)
     public override bool run()
     {
-        int minium_mat = 100;
+        int minium_mat = 400;
+        materialesNecesitados.Clear();
 
-        //for cada tipo de unidad, si en el matmanager(blackboard ???) tenemos menos del minimo, lo metemos en un array de tuplas o algo
-        foreach(Tipos_Material tipo in Blackboard.mat_manager.materiales_IA.Keys) {
-            if(tipo != Tipos_Material.Almas) {
-                if(!Blackboard.mat_manager.TieneMateriales(minium_mat, tipo, TurnType.AI)) {
-                    Blackboard.EscribirBlackboard("material_objetivo", tipo);
-                    return true; //de momento solo mira uno idc
+        //ANTES DEL FOR: COMPROBAR SI YA HAY UN MINIMO OBJETIVO
+
+        foreach (Tipos_Material tipo in Blackboard.mat_manager.materiales_IA.Keys)
+        {
+            if (tipo == Tipos_Material.Almas)
+                continue;
+
+            if (!Blackboard.mat_manager.TieneMateriales(minium_mat, tipo, TurnType.AI))
+            {
+                int cantidadActual = Blackboard.mat_manager.ComprobarCantidadMateriales(tipo, TurnType.AI);
+                materialesNecesitados.Add((cantidadActual, tipo));
+            }
+        }
+
+        if (materialesNecesitados.Count == 0)
+            return false;
+
+        Tipos_Material materialMenor = SeleccionarMaterialMinimo();
+        Blackboard.EscribirBlackboard("material_objetivo", materialMenor);
+        Blackboard.PonerEstado(Estados_IAGeneral.Economia);
+        return true;
+    }
+
+    private Tipos_Material SeleccionarMaterialMinimo()
+    {
+        // Ordena de menor a mayor cantidad para coger del que menos tiene
+        materialesNecesitados.Sort((a, b) => a.cantidad.CompareTo(b.cantidad));
+        return materialesNecesitados[0].tipo;
+    }
+}
+
+public class General_BuscarRefinerias : Task
+{
+    public override bool run()
+    {
+        bool tieneMaterialObjetivo = Blackboard.TryLeerBlackboard("material_objetivo", out Tipos_Material materialObjetivo);
+
+        Refineria mejorRefineria = null;
+        float mejorDistancia = float.MaxValue;
+
+        foreach (var refineria in Blackboard.grid_manager.refinerias)
+        {
+            if (refineria == null)
+                continue;
+
+            if (refineria.owner != TurnType.None)
+                continue;
+
+            if (tieneMaterialObjetivo && refineria.material != materialObjetivo)
+                continue;
+
+            float distUnidadMasCercana = DistanciaAUnidadIAMasCercana(refineria.transform.position);
+            if (distUnidadMasCercana < mejorDistancia)
+            {
+                mejorDistancia = distUnidadMasCercana;
+                mejorRefineria = refineria;
+            }
+        }
+
+        if (mejorRefineria == null)
+            return false;
+
+        OrdenUnidad orden = new OrdenUnidad
+        {
+            tipo = TipoOrdenUnidad.IrAObjetivo,
+            posicion_objetivo = new Vector2Int((int)mejorRefineria.transform.position.x, (int)mejorRefineria.transform.position.y),
+            prioridad = 1,
+            cancelablePorDefensa = true
+        };
+
+        Blackboard.EscribirBlackboard("objetivo", orden);
+        return true;
+    }
+
+    private float DistanciaAUnidadIAMasCercana(Vector3 posicionRefineria)
+    {
+        float menorDist = float.MaxValue;
+
+        foreach (Unidad unidad in Blackboard.lista_unidades_IA)
+        {
+            if (unidad == null)
+                continue;
+
+            // Si quieres medir solo desde exploradores, descomenta:
+            // if (unidad.ObtenerTipo() != UnitType.Explorador) continue;
+
+            float dist = Vector3.Distance(unidad.transform.position, posicionRefineria);
+            if (dist < menorDist)
+            {
+                menorDist = dist;
+            }
+        }
+
+        return menorDist;
+    }
+}
+
+public class General_GestionProduccion : Task
+{
+    public override void add_hijos()
+    {
+        hijos.Add(new General_CrearUnidad());
+        hijos.Add(new General_ConstruirFabrica());
+    }
+
+    public override bool run()
+    {
+        foreach (Task c in hijos)
+        {
+            if (c.run())
+                return true;
+        }
+
+        return false; // Ninguno pudo ejecutarse
+    }
+}
+
+
+public class General_ConstruirFabrica : Task
+{
+    public override bool run()
+    {
+        if (Blackboard.gestor_fabricas == null)
+            return false;
+
+        List<TipoFabrica> fabricasDeseadas = ObtenerPrioridadesFabricas(Blackboard.estado_actual);
+
+        foreach (TipoFabrica tipoFabrica in fabricasDeseadas)
+        {
+            if (!TieneFabricaPropia(tipoFabrica))
+            {
+                Vector2Int tileObjetivo = ElegirTileParaFabrica(tipoFabrica);
+                bool construida = Blackboard.gestor_fabricas.ConstruirFabrica(tipoFabrica, tileObjetivo, TurnType.AI);
+
+                if (construida)
+                {
+                    Debug.Log($"IA construyó fábrica: {tipoFabrica} en {tileObjetivo}");
+                    return true;
                 }
             }
         }
 
+        return false;
+    }
 
-        // El array luego se puede ordenar (de mayor a menor) y cogemos el primero
+    private List<TipoFabrica> ObtenerPrioridadesFabricas(Estados_IAGeneral estado)
+    {
+        switch (estado)
+        {
+            case Estados_IAGeneral.Economia:
+                return new List<TipoFabrica> { TipoFabrica.RelojAveriado };
 
-        //Si SI que hay alguna menor que minimo, return true
-        //Si NO, return false
+            case Estados_IAGeneral.Ataque:
+                return new List<TipoFabrica> { TipoFabrica.CarpaFeria, TipoFabrica.MaquinaCoser };
+
+            case Estados_IAGeneral.Defensa:
+                return new List<TipoFabrica> { TipoFabrica.MaquinaCoser };
+
+            default:
+                return new List<TipoFabrica>();
+        }
+    }
+
+    private bool TieneFabricaPropia(TipoFabrica tipo)
+    {
+        if (Blackboard.gestor_fabricas.fabricas == null)
+            return false;
+
+        foreach (var fabrica in Blackboard.gestor_fabricas.fabricas)
+        {
+            if (fabrica == null)
+                continue;
+
+            if (fabrica.owner == TurnType.AI && fabrica.Tipo == tipo)
+                return true;
+        }
 
         return false;
     }
+
+    private Vector2Int ElegirTileParaFabrica(TipoFabrica tipo)
+    {
+        // De momento un tile fijo de prueba; luego puedes buscar una casilla libre cerca del brasero/base
+        return new Vector2Int(7, 5);
+    }
 }
 
-public class General_Huir : Task //...Huye.
+public class General_CrearUnidad : Task
 {
     public override bool run()
     {
-        // Esta parte me va a dar pesadillas. Pero a�n no. A�n no.
+        if (Blackboard.gestor_fabricas == null ||
+            Blackboard.gestor_fabricas.fabricas == null ||
+            Blackboard.gestor_unidades == null)
+        {
+            return false;
+        }
+
+        List<UnitType> prioridades = ObtenerPrioridadesUnidades(Blackboard.estado_actual);
+
+        // 1. Intentar crear según la prioridad del estado actual
+        foreach (UnitType tipoDeseado in prioridades)
+        {
+            if (IntentarCrearEnFabricaCompatible(tipoDeseado))
+                return true;
+        }
+
+        // 2. Fallback: intentar crear un Peon si ninguna de las anteriores pudo hacerse
+        return IntentarCrearEnFabricaCompatible(UnitType.Peon);
+    }
+
+    private List<UnitType> ObtenerPrioridadesUnidades(Estados_IAGeneral estado)
+    {
+        switch (estado)
+        {
+            case Estados_IAGeneral.Economia:
+                return new List<UnitType> { UnitType.Aranya, UnitType.Explorador };
+
+            case Estados_IAGeneral.Ataque:
+                return new List<UnitType> { UnitType.Vudu, UnitType.Oso, UnitType.Bailarina, UnitType.Mono };
+
+            case Estados_IAGeneral.Defensa:
+                return new List<UnitType> { UnitType.Oso, UnitType.Mono, UnitType.Bailarina };
+
+            default:
+                return new List<UnitType> { UnitType.Peon };
+        }
+    }
+
+    private bool IntentarCrearEnFabricaCompatible(UnitType tipoUnidad)
+    {
+        foreach (Fabrica fabrica in Blackboard.gestor_fabricas.fabricas)
+        {
+            if (fabrica == null || fabrica.owner != TurnType.AI)
+                continue;
+
+            FabricaData datos = fabrica.ObtenerDatos();
+            if (datos == null || datos.unidades_fabricables == null)
+                continue;
+
+            if (!ContieneUnidad(datos.unidades_fabricables, tipoUnidad))
+                continue;
+
+            // Si tienes un método para comprobar materiales/coste antes, puedes llamarlo aquí:
+            // if (!Blackboard.mat_manager.TieneCosteParaUnidad(tipoUnidad, TurnType.AI)) continue;
+
+            Vector2Int posicionSpawn = fabrica.posicion + new Vector2Int(1, 0);
+            bool creada = Blackboard.gestor_unidades.CrearUnidad(tipoUnidad, posicionSpawn, TurnType.AI);
+
+            if (creada)
+            {
+                Debug.Log($"IA creó {tipoUnidad} desde {fabrica.name} en {posicionSpawn}");
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool ContieneUnidad(UnitType[] fabricables, UnitType objetivo)
+    {
+        for (int i = 0; i < fabricables.Length; i++)
+        {
+            if (fabricables[i] == objetivo)
+                return true;
+        }
+        return false;
+    }
+}
+
+//----------------------------------------------------------------------------------
+
+//------------------------------
+// ATAQUE
+//------------------------------
+
+public class General_Ataque : Task //Raiz de ATAQUE
+{
+    public override void add_hijos()
+    {
+        hijos.Add(new General_PonerBraseroObjetivo());
+    }
+
+    public override bool run()
+    {
+        foreach (Task c in hijos)
+        {
+            if (c.run())
+                return true;
+        }
 
         return false;
     }
 }
 
+public class General_PonerBraseroObjetivo : Task
+{
+
+    public override bool run()
+    {
+        Debug.Log("Atacad brasero");
+        Blackboard.PonerEstado(Estados_IAGeneral.Ataque);
+        Blackboard.EscribirBlackboard("objetivo", new Vector2Int(0,0)); //de momento el brasero enemigo esta en el 0,0, luego habra que cambiarlo a donde toque
+        return true;
+    }
+}
+
+//----------------------------------------------------------------------------------
+
+//------------------------------
+// DEFENSA
+//------------------------------
+
+public class General_Defensa : Task //Raiz de DEFENSA
+{
+    public override void add_hijos()
+    {
+        hijos.Add(new General_ComprobarEstadoBrasero());
+    }
+
+    public override bool run()
+    {
+        foreach (Task c in hijos)
+        {
+            if (c.run())
+                return true;
+        }
+
+        return false;
+    }
+}
+
+public class General_ComprobarEstadoBrasero : Task //Raiz de DEFENSA
+{
+    public override void add_hijos()
+    {
+        hijos.Add(new General_CrearUnidad()); //si nos estan atacando, intentar crear unidades de ataque
+        hijos.Add(new General_VolverABrasero());
+    }
+
+    public override bool run()
+    {
+        if (!ComprobarBrasero()) {
+            Debug.Log("Aqui no hay nadie");
+            return false;
+        }
+
+        Blackboard.PonerEstado(Estados_IAGeneral.Defensa);
+        Debug.Log("WE'RE FUCKING UNDER ATTACK");
+
+        foreach (Task c in hijos)
+        {
+            if (c.run())
+                return true;
+        }
+
+        return  false;
+    }
+
+    private bool ComprobarBrasero() {
+        return !(Blackboard.influence_map.GetMaxEnemyProximityToAIBrasero() == 0f); //si es 0, es que no hay nadie -> return false
+    }
+}
+
+public class General_VolverABrasero : Task
+{
+
+    public override bool run()
+    {
+        Debug.Log("Defended brasero");
+        Blackboard.EscribirBlackboard("objetivo", new Vector2Int(30,20)); //de momento el brasero enemigo esta en el 30,20, luego habra que cambiarlo a donde toque
+        return true;
+    }
+}
