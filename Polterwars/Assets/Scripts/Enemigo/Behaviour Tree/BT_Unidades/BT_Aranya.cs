@@ -237,6 +237,11 @@ public class Aranya_Atacar : Task
         Debug.Log(unidad_atacada.ObtenerDatos().tipo);
         int ataque_unidad = unidad.ObtenerAtaque();
         unidad_atacada.PerderVida(ataque_unidad);
+        if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque_unidad);
+        if (unidad_atacada.ObtenerTipo() == UnitType.Vudu && unidad.owner == TurnType.Player && unidad_atacada.owner != TurnType.Player)
+        {
+            unidad.PerderVida(ataque_unidad);
+        }
 
         unidad_atacada = null;
         return true;
