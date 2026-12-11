@@ -42,7 +42,7 @@ public class GestorFabricas : MonoBehaviour
         return nuevaFabrica;
     }
 
-    private void Start()
+    private void Start() //Fábrica de la IA para probar
     {
         CrearFabrica(
             TipoFabrica.RelojAveriado,

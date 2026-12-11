@@ -328,6 +328,31 @@ public class Aranya_ComprobarEnemigosRango : Task
             }
         }
 
+        // 3. Buscar el brasero enemigo
+        if (gridManager != null)
+        {
+            Brasero braseroEnemigo = unidad.owner == TurnType.AI
+                ? gridManager.brasero_jugador
+                : gridManager.brasero_IA;
+
+            if (braseroEnemigo != null &&
+                braseroEnemigo.FabricaBrasero != null)
+            {
+                int distancia =
+                    Mathf.Abs(unidad.Posicion.x - braseroEnemigo.posicion.x) +
+                    Mathf.Abs(unidad.Posicion.y - braseroEnemigo.posicion.y);
+
+                if (distancia <= alcance)
+                {
+                    nodoAtacar.unidad_atacada = null;
+                    nodoAtacar.fabrica_atacada = braseroEnemigo.FabricaBrasero;
+
+                    Debug.Log("ARAÑA: ¡Brasero enemigo encontrado en rango!");
+                    return true;
+                }
+            }
+        }
+
         return false;
     }
 }

@@ -14,6 +14,7 @@ public class Brasero : MonoBehaviour
     public RadioAccion radio_ataque;
 
     private Fabrica fabrica_brasero;
+    public Fabrica FabricaBrasero => fabrica_brasero;
     private ControladorProduccion controladorProduccion;
     private GridDatos gridDatos;
     [SerializeField] private Materials_Manager mat_manager;
