@@ -2406,6 +2406,7 @@ MonoBehaviour:
   gridManager: {fileID: 1377928868}
   factorDecaimiento: 0.55
   confianzaMinima: 0.1
+  perspectivaActual: 0
 --- !u!1 &913378506
 GameObject:
   m_ObjectHideFlags: 0
