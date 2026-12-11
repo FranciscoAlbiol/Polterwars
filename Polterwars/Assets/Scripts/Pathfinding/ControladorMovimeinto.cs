@@ -11,23 +11,46 @@ public class ControladorMovimiento : MonoBehaviour
     [SerializeField] private Button botonRelojAveriado;
     [SerializeField] private Button botonCarpaFeria;
     [SerializeField] private Button botonMaquinaCoser;
+    [SerializeField] private GameObject panelAccionesUnidad;
+    [SerializeField] private Button botonMover;
+    [SerializeField] private Button botonAtacar;
+    [SerializeField] private Button botonAcabar;
 
     private GridDatos gridDatos;
     private RadioAccion radioActual;
 
     private Unidad unidadSeleccionada;
+    private Unidad unidadDeLaOrden;
+    private bool ordenEnCurso = false;
+
     private List<Vector2Int> caminoActual = new List<Vector2Int>();
 
     public TurnManager turnManager;
     public InfluenceMapManager influenceMapManager;
+//Botones
+    private enum ModoAccion
+    {
+        Ninguno,
+        Mover,
+        Atacar
+    }
 
-    
+    private ModoAccion modoActual = ModoAccion.Ninguno;
 
+//Botones
 
     private void Start()
     {
         gridDatos = new GridDatos(gridManager);
         SuscribirseACasillas();
+
+        panelAccionesUnidad.SetActive(false);
+
+        botonAcabar.gameObject.SetActive(false);
+
+        botonMover.onClick.AddListener(ActivarModoMover);
+        botonAtacar.onClick.AddListener(ActivarModoAtacar);
+        botonAcabar.onClick.AddListener(AcabarOrden);
     }
 
     private void AlEntrarEnCasilla(Tile tile)
@@ -35,6 +58,10 @@ public class ControladorMovimiento : MonoBehaviour
         BorrarCamino();
 
         if (unidadSeleccionada == null)
+            return;
+
+        // Solo mostrar el camino cuando estamos en modo Mover.
+        if (modoActual != ModoAccion.Mover)
             return;
 
         Vector2Int destino = new Vector2Int(
@@ -78,13 +105,20 @@ public class ControladorMovimiento : MonoBehaviour
             return;
         }
 
+        if (modoActual != ModoAccion.Mover) //Botón mover desactivado
+            return;
+        if (unidadSeleccionada.haMovido)
+            return;
+        if (ordenEnCurso && unidadSeleccionada != unidadDeLaOrden)
+        return;
+
         Vector2Int destino = new Vector2Int(
             Mathf.RoundToInt(tile.transform.position.x),
             Mathf.RoundToInt(tile.transform.position.y)
         );
 
         print("Destino: " + destino);
-        
+
         if (!radioActual.EsAlcanzable(destino))
             return;
 
@@ -99,10 +133,13 @@ public class ControladorMovimiento : MonoBehaviour
 
         unidadSeleccionada.MoverA(destino);
         gridManager.Ocupar_Posicion(destino);
+
         bool puedeTomar = gridDatos.Puede_Tomar_Refineria(destino, unidadSeleccionada.owner);
-        turnManager.PerformPlayerAction();
+        unidadSeleccionada.haMovido = true;
 
+        ActualizarBotonesAccion();
 
+        modoActual = ModoAccion.Ninguno;
 
         LimpiarResaltados();
 
@@ -130,21 +167,63 @@ public class ControladorMovimiento : MonoBehaviour
 
     public void SeleccionarUnidad(Unidad unidad)
     {
-        if(unidad.owner != TurnType.Player){
-            if(unidadSeleccionada != null) {
-                AtacarUnidad(unidadSeleccionada, unidad);
+        // Si la orden está vinculada a otra unidad, no podemos cambiar.
+        if (ordenEnCurso && unidad != unidadDeLaOrden)
+        {
+            // Permitimos hacer clic sobre enemigos para atacarlos.
+            if (unidad.owner == TurnType.Player)
+                return;
+        }
+
+        // Si seleccionamos una unidad enemiga, intentamos atacarla.
+        if (unidad.owner != TurnType.Player)
+        {
+            if (ordenEnCurso &&
+                unidadSeleccionada == unidadDeLaOrden &&
+                modoActual == ModoAccion.Atacar &&
+                !unidadDeLaOrden.haAtacado)
+            {
+                bool ataqueRealizado = AtacarUnidad(unidadDeLaOrden, unidad);
+
+                if (ataqueRealizado)
+                {
+                    unidadDeLaOrden.haAtacado = true;
+
+                    ActualizarBotonesAccion();
+                    modoActual = ModoAccion.Ninguno;
+                }
             }
 
             return;
         }
-        if(unidad.seleccionada) {
+
+        // No permitimos deseleccionar la unidad durante una orden.
+        if (ordenEnCurso)
+            return;
+
+        if (unidad.seleccionada)
+        {
             DeseleccionarUnidad(unidad);
             return;
         }
+
         LimpiarResaltados();
         panelConstruccion.SetActive(false);
+
         unidadSeleccionada = unidad;
+        unidadSeleccionada.AlMoverse += ActualizarPosicionPanel;
         unidad.seleccionada = true;
+
+        modoActual = ModoAccion.Ninguno;
+
+        panelAccionesUnidad.SetActive(true);
+        Vector3 posicionPantalla = Camera.main.WorldToScreenPoint(unidadSeleccionada.transform.position);
+
+        posicionPantalla.x += 150;
+        posicionPantalla.y += 50;
+
+        panelAccionesUnidad.transform.position = posicionPantalla;
+        ActualizarBotonesAccion();
 
         radioActual = Dijkstra.CalcularRadio(
             gridDatos,
@@ -153,37 +232,90 @@ public class ControladorMovimiento : MonoBehaviour
             unidadSeleccionada.PuntosMovimiento
         );
 
-        print("Radio actual: " + radioActual);
-
         MostrarRadio();
 
         Debug.Log("Unidad seleccionada: " + unidadSeleccionada.Tipo);
         Debug.Log("Radio de accion calculado.");
     }
 
-    public void AtacarUnidad(Unidad unidad_atacante, Unidad unidad_atacada) {
-        int alcance_atacante = unidad_atacante.ObtenerAlcance();
+    private void IniciarOrden()
+    {
+        if (ordenEnCurso || unidadSeleccionada == null)
+            return;
 
-        RadioAccion radio_ataque = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad_atacante.Posicion,
-            unidad_atacante,
-            alcance_atacante
-        );
+        unidadDeLaOrden = unidadSeleccionada;
+        ordenEnCurso = true;
 
-        if (radio_ataque.EsAlcanzable(unidad_atacada.Posicion))
+        unidadDeLaOrden.haMovido = false;
+        unidadDeLaOrden.haAtacado = false;
+
+        botonAcabar.gameObject.SetActive(true);
+
+        ActualizarBotonesAccion();
+    }
+
+    private void AcabarOrden()
+    {
+        if (!ordenEnCurso)
+            return;
+
+        turnManager.PerformPlayerAction();
+
+        // Liberar la unidad de la orden.
+        if (unidadDeLaOrden != null)
         {
-            print("KICK HIS ASS");
-            int ataque_unidad = unidad_atacante.ObtenerAtaque();
-            unidad_atacada.PerderVida(ataque_unidad);
+            unidadDeLaOrden.haMovido = false;
+            unidadDeLaOrden.haAtacado = false;
+            unidadDeLaOrden.seleccionada = false;
         }
 
+        if (unidadSeleccionada != null)
+            unidadSeleccionada.AlMoverse -= ActualizarPosicionPanel;
+
+        unidadSeleccionada = null;
+        unidadDeLaOrden = null;
+
+        ordenEnCurso = false;
+        modoActual = ModoAccion.Ninguno;
+
+        panelAccionesUnidad.SetActive(false);
+        botonAcabar.gameObject.SetActive(false);
+
+        LimpiarResaltados();
     }
+
+    public bool AtacarUnidad(Unidad unidad_atacante, Unidad unidad_atacada)
+    {
+        if (EstaEnAlcanceDeAtaque(unidad_atacante, unidad_atacada))
+        {
+            print("KICK HIS ASS");
+
+            int ataque_unidad = unidad_atacante.ObtenerAtaque();
+            unidad_atacada.PerderVida(ataque_unidad);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool EstaEnAlcanceDeAtaque(Unidad atacante, Unidad objetivo)
+    {
+        int distancia = Mathf.Abs(atacante.Posicion.x - objetivo.Posicion.x)
+                    + Mathf.Abs(atacante.Posicion.y - objetivo.Posicion.y);
+
+        return distancia <= atacante.ObtenerAlcance();
+    }
+
 
     public void DeseleccionarUnidad(Unidad unidad) {
         LimpiarResaltados();
+        if (unidadSeleccionada != null)
+            unidadSeleccionada.AlMoverse -= ActualizarPosicionPanel;
         unidadSeleccionada = null;
         unidad.seleccionada = false;
+        modoActual = ModoAccion.Ninguno;
+        panelAccionesUnidad.SetActive(false);
     }
 
     private void MostrarRadio()
@@ -254,6 +386,13 @@ public class ControladorMovimiento : MonoBehaviour
             tile.terrainType == TerrainType.Caja)
             return;
 
+        float influenciaJugadorTotal = influenceMapManager.GetPlayerInfluence(tile)
+                                 + influenceMapManager.GetPlayerFactoryInfluence(tile);
+
+        float influenciaIATotal = influenceMapManager.GetAIInfluence(tile)
+                                + influenceMapManager.GetAIFactoryInfluence(tile);//Construye donde tiene m�s influencia que la ia
+
+        if (influenciaJugadorTotal - influenciaIATotal <= 0)
         if (influenceMapManager.GetPlayerVisibility(tile) <= 0f)//Si no es visible no puede construir
             return;
 
@@ -303,5 +442,126 @@ public class ControladorMovimiento : MonoBehaviour
         {
             Debug.Log("No se puede construir: comprueba los materiales y la casilla.");
         }
+    }
+
+    private void ActivarModoMover()
+    {
+        if (unidadSeleccionada == null)
+            return;
+
+        if (unidadSeleccionada.haMovido)
+            return;
+
+        if (!ordenEnCurso)
+            IniciarOrden();
+
+        modoActual = ModoAccion.Mover;
+
+        Debug.Log("Modo MOVER activado");
+    }
+
+    private void ActivarModoAtacar()
+    {
+        if (unidadSeleccionada == null)
+            return;
+
+        if (unidadSeleccionada.haAtacado)
+            return;
+
+        if (!ordenEnCurso)
+            IniciarOrden();
+
+        modoActual = ModoAccion.Atacar;
+
+        Debug.Log("Modo ATACAR activado");
+    }
+
+   private void ActualizarBotonesAccion()
+    {
+        if (unidadSeleccionada == null)
+            return;
+
+        botonMover.interactable = !unidadSeleccionada.haMovido;
+        botonAtacar.interactable = !unidadSeleccionada.haAtacado;
+
+        CanvasGroup grupoMover = botonMover.GetComponent<CanvasGroup>();
+        CanvasGroup grupoAtacar = botonAtacar.GetComponent<CanvasGroup>();
+
+        if (grupoMover != null)
+            grupoMover.alpha = unidadSeleccionada.haMovido ? 0.4f : 1f;
+
+        if (grupoAtacar != null)
+            grupoAtacar.alpha = unidadSeleccionada.haAtacado ? 0.4f : 1f;
+    }
+
+    private void ActualizarPosicionPanel(Unidad unidad)
+    {
+        if (unidad != unidadSeleccionada)
+            return;
+
+        Vector3 posicionPantalla = Camera.main.WorldToScreenPoint(
+            unidad.transform.position
+        );
+
+        posicionPantalla.x += 150;
+        posicionPantalla.y += 50;
+
+        panelAccionesUnidad.transform.position = posicionPantalla;
+    }
+
+    public void SeleccionarFabrica(Fabrica fabrica)
+    {
+        if (!ordenEnCurso)
+            return;
+
+        if (unidadDeLaOrden == null ||
+            unidadSeleccionada != unidadDeLaOrden)
+            return;
+
+        if (modoActual != ModoAccion.Atacar)
+            return;
+
+        if (unidadDeLaOrden.haAtacado)
+            return;
+
+        if (fabrica.Owner != TurnType.AI)
+            return;
+
+        bool ataqueRealizado = AtacarFabrica(unidadDeLaOrden, fabrica);
+
+        if (ataqueRealizado)
+        {
+            unidadDeLaOrden.haAtacado = true;
+
+            ActualizarBotonesAccion();
+            modoActual = ModoAccion.Ninguno;
+        }
+    }
+
+    public bool AtacarFabrica(Unidad unidad_atacante, Fabrica fabrica_atacada)
+    {
+        if (EstaEnAlcanceDeAtaque(unidad_atacante, fabrica_atacada))
+        {
+            Debug.Log("¡La unidad está atacando una fábrica!");
+
+            int ataque_unidad = unidad_atacante.ObtenerAtaque();
+
+            fabrica_atacada.PerderVida(ataque_unidad);
+
+            return true;
+        }
+
+        Debug.Log("La fábrica está fuera del alcance de ataque.");
+
+        return false;
+    }
+
+    private bool EstaEnAlcanceDeAtaque(Unidad atacante, Fabrica objetivo)
+    {
+        int distancia =
+            Mathf.Abs(atacante.Posicion.x - objetivo.posicion.x) +
+            Mathf.Abs(atacante.Posicion.y - objetivo.posicion.y);
+
+        return distancia <= atacante.ObtenerAlcance();
     }
 }

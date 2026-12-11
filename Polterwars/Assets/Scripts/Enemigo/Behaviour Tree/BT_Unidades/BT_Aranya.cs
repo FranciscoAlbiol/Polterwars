@@ -225,23 +225,43 @@ public class Aranya_AvanzarBrasero : Task
 public class Aranya_Atacar : Task
 {
     public Unidad unidad_atacada = null;
+    public Fabrica fabrica_atacada = null;
 
     public override bool run()
     {
-        if (unidad == null || unidad_atacada == null)
+        if (unidad == null)
         {
-            Debug.LogError("No hay unidad para atacar");
+            Debug.LogError("ARAÑA: No hay araña para atacar.");
             return false;
         }
 
-        Debug.Log(unidad_atacada.ObtenerDatos().tipo);
-        int ataque_unidad = unidad.ObtenerAtaque();
-        unidad_atacada.PerderVida(ataque_unidad);
+        int ataque = unidad.ObtenerAtaque();
 
-        unidad_atacada = null;
-        return true;
+        // Si el objetivo es una unidad
+        if (unidad_atacada != null)
+        {
+            Debug.Log("ARAÑA: Atacando unidad.");
+            unidad_atacada.PerderVida(ataque);
+
+            unidad_atacada = null;
+            return true;
+        }
+
+        // Si el objetivo es una fábrica
+        if (fabrica_atacada != null)
+        {
+            Debug.Log("ARAÑA: Atacando fábrica.");
+            fabrica_atacada.PerderVida(ataque);
+
+            fabrica_atacada = null;
+            return true;
+        }
+
+        Debug.LogError("ARAÑA: No hay objetivo para atacar.");
+        return false;
     }
 }
+
 
 public class Aranya_ComprobarEnemigosRango : Task
 {
@@ -254,43 +274,89 @@ public class Aranya_ComprobarEnemigosRango : Task
 
     public override bool run()
     {
-        if (unidad == null || GameManager.gameManager == null || GameManager.gameManager.lista_unidades_jugador == null)
+        if (unidad == null)
             return false;
 
-        int alcance_atacante = unidad.ObtenerAlcance();
-        ControladorMovimiento controlador = unidad.controlador;
-        GridDatos gridDatos = controlador.ObtenerDatosGrid();
+        int alcance = unidad.ObtenerAlcance();
 
-        RadioAccion radio_ataque = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            alcance_atacante
-        );
-
-        if (radio_ataque == null)
-            return false;
-
-        foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
+        // 1. Buscar unidades enemigas
+        if (GameManager.gameManager != null &&
+            GameManager.gameManager.lista_unidades_jugador != null)
         {
-            if (u != null && radio_ataque.EsAlcanzable(u.Posicion))
+            foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
             {
-                SetUnidadAtacada(u);
-                return true;
+                if (u == null || u.owner == unidad.owner)
+                    continue;
+
+                int distancia =
+                    Mathf.Abs(unidad.Posicion.x - u.Posicion.x) +
+                    Mathf.Abs(unidad.Posicion.y - u.Posicion.y);
+
+                if (distancia <= alcance)
+                {
+                    nodoAtacar.unidad_atacada = u;
+                    nodoAtacar.fabrica_atacada = null;
+
+                    Debug.Log("ARAÑA: Unidad enemiga encontrada en rango.");
+                    return true;
+                }
             }
         }
 
-        return false; // no habia unidades en rango
-    }
+        // 2. Buscar fábricas enemigas
+        GridManager gridManager = UnityEngine.Object.FindObjectOfType<GridManager>();
 
-    private void SetUnidadAtacada(Unidad u)
-    {
-        if (nodoAtacar != null)
+        if (gridManager != null && gridManager.fabricas != null)
         {
-            nodoAtacar.unidad_atacada = u;
+            foreach (Fabrica f in gridManager.fabricas)
+            {
+                if (f == null || f.owner == unidad.owner)
+                    continue;
+
+                int distancia =
+                    Mathf.Abs(unidad.Posicion.x - f.posicion.x) +
+                    Mathf.Abs(unidad.Posicion.y - f.posicion.y);
+
+                if (distancia <= alcance)
+                {
+                    nodoAtacar.unidad_atacada = null;
+                    nodoAtacar.fabrica_atacada = f;
+
+                    Debug.Log("ARAÑA: Fábrica enemiga encontrada en rango.");
+                    return true;
+                }
+            }
         }
+
+        // 3. Buscar el brasero enemigo
+        if (gridManager != null)
+        {
+            Brasero braseroEnemigo = unidad.owner == TurnType.AI
+                ? gridManager.brasero_jugador
+                : gridManager.brasero_IA;
+
+            if (braseroEnemigo != null &&
+                braseroEnemigo.FabricaBrasero != null)
+            {
+                int distancia =
+                    Mathf.Abs(unidad.Posicion.x - braseroEnemigo.posicion.x) +
+                    Mathf.Abs(unidad.Posicion.y - braseroEnemigo.posicion.y);
+
+                if (distancia <= alcance)
+                {
+                    nodoAtacar.unidad_atacada = null;
+                    nodoAtacar.fabrica_atacada = braseroEnemigo.FabricaBrasero;
+
+                    Debug.Log("ARAÑA: ¡Brasero enemigo encontrado en rango!");
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }
+
 
 public class Aranya_ElegirAtacar : Task
 {
