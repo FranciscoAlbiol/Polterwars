@@ -179,10 +179,11 @@ public class ControladorMovimiento : MonoBehaviour
 
             if (unidad_atacada.ObtenerTipo() == UnitType.Vudu && unidad_atacada.owner == TurnType.Player && unidad_atacada.owner != TurnType.Player)
             {
+                Debug.Log("FUNCIONA LOL");
                 unidad_atacada.PerderVida(ataque_unidad);
             }
         }
-        //ignorar este comentario a ver si me deja hacer pull request
+        
        
 
     }
