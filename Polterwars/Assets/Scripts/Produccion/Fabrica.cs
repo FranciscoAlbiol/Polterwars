@@ -1,4 +1,5 @@
 
+using System;
 using UnityEngine;
 
 public class Fabrica : MonoBehaviour
@@ -15,11 +16,13 @@ public class Fabrica : MonoBehaviour
 
     public TurnType owner = TurnType.None;
     public int vida_actual;
+    public event Action<int, int> VidaCambiada;
     public Vector2Int posicion;
 
     private FabricaData datos;
     private SpriteRenderer sprite;
     private ControladorProduccion controladorProduccion;
+    private HealthBar healthBar;
 
     public TipoFabrica Tipo => tipo;
     public TurnType Owner => owner;
@@ -27,6 +30,7 @@ public class Fabrica : MonoBehaviour
     private void Awake()
     {
         sprite = GetComponent<SpriteRenderer>();
+        healthBar = GetComponentInChildren<HealthBar>(true);
     }
 
     private void Start()
@@ -63,6 +67,7 @@ public class Fabrica : MonoBehaviour
 
         sprite.sprite = datos.imagen;
         vida_actual = datos.vida_max;
+        VidaCambiada?.Invoke(vida_actual, ObtenerVidaMax());
 
         transform.position = new Vector3(
             nuevaPosicion.x,
@@ -76,7 +81,7 @@ public class Fabrica : MonoBehaviour
         return datos;
     }
 
-    public FabricaData ObtenerDatos(TipoFabrica nuevoTipo)//para un tipo de frabrica concreto sin necesidad de instanciarlo
+    public FabricaData ObtenerDatos(TipoFabrica nuevoTipo)//para un tipo de fabrica concreto sin necesidad de instanciarlo
     {
         foreach (ListElement fabrica in database_array)
         {
@@ -91,8 +96,17 @@ public class Fabrica : MonoBehaviour
     {
         vida_actual -= cantidad;
 
+        VidaCambiada?.Invoke(vida_actual, ObtenerVidaMax());
+
         if (vida_actual <= 0)
         {
+            if (tipo == TipoFabrica.Brasero)
+            {
+                Debug.Log("¡Han destruido el brasero de " + owner + "!");
+                GameManager.gameManager.FinishGame(owner);
+                return;
+            }
+
             GridManager gridManager = FindObjectOfType<GridManager>();
             if (gridManager != null)
             {
@@ -108,6 +122,13 @@ public class Fabrica : MonoBehaviour
                 influenceMap.ActualizarMapaTrasEliminarUnidad();//actualizar mapa tras eliminar fabrica
             }
         }
+        else
+        {
+            if (healthBar != null)
+            {
+                healthBar.MostrarPorAtaque();
+            }
+        }
     }
 
     private void OnMouseDown()
@@ -118,13 +139,41 @@ public class Fabrica : MonoBehaviour
 
         FindObjectOfType<ControladorProduccion>().CerrarPanel();
 
+        ControladorMovimiento controlador =
+            FindObjectOfType<ControladorMovimiento>();
+
         if (owner != TurnType.Player)
+        {
+            if (controlador != null)
+                controlador.SeleccionarFabrica(this);
+
             return;
+        }
 
         if (controladorProduccion != null)
         {
             controladorProduccion.SeleccionarFabrica(this);
         }
+    }
 
+    private void OnMouseEnter()
+    {
+        if (healthBar != null)
+        {
+            healthBar.MostrarPorHover(true);
+        }
+    }
+
+    private void OnMouseExit()
+    {
+        if (healthBar != null)
+        {
+            healthBar.MostrarPorHover(false);
+        }
+    }
+
+    public int ObtenerVidaMax()
+    {
+        return datos != null ? datos.vida_max : 0;
     }
 }

@@ -17,7 +17,6 @@ public class GestorUnidades : MonoBehaviour
         CrearUnidad(UnitType.Barquito, new Vector2Int(3, 6), TurnType.Player);
         CrearUnidad(UnitType.Explorador, new Vector2Int(5, 1), TurnType.Player);
 
-
         Debug.Log("Unidades creadas: " + unidades.Count);
 
         influenceMapManager.SuscribirUnidades();

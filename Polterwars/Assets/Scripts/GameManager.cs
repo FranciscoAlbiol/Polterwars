@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
@@ -48,6 +49,7 @@ public class GameManager : MonoBehaviour
         print("JEUGO TERMINADO !!!!!");
         print("HA PERDIDO: " + loser);
 
+        SceneManager.LoadScene("PantallaFinal");
         //Aqui seria donde ponermos una pantalla to guapa o algo (no tenemos tiempo)
     }
 }

@@ -19,7 +19,7 @@ public class TurnManager : MonoBehaviour
     public static TurnManager Instance { get; private set; }
     [SerializeField] private GridManager grid_manager;
     [SerializeField] private IA_Turn_Controller ia_turn;
-    [SerializeField] private NieblaManager nieblaManager;             
+    [SerializeField] private NieblaManager nieblaManager;
     [SerializeField] private InfluenceMapManager influenceMapManager;
 
     [Header("Turn Settings")]
