@@ -31,7 +31,6 @@ public class Bailarina_ElegirPrioridad : Task
         // El orden IMPORTA: de mayor a menor prioridad.
         hijos.Add(new Bailarina_ElegirHuir());
         hijos.Add(new Bailarina_EjecutarOrdenIA());
-        hijos.Add(new Bailarina_ElegirAtacar());
         hijos.Add(new Bailarina_AvanzarBrasero());
     }
 
@@ -129,15 +128,23 @@ public class Bailarina_Huir : Task //...Huye.
             return false;
 
         Vector2Int destino = unidad.Posicion;
+        int pmRestantes = unidad.PuntosMovimiento;
+        UnitData datos = unidad.ObtenerDatos();
 
         foreach (Vector2Int casilla in camino)
         {
             if (casilla == unidad.Posicion)
                 continue;
 
-            if (!radioAccion.EsAlcanzable(casilla))
+            NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
+            if (nodo == null || nodo.Ocupado)
                 break;
 
+            int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
+            if (costePaso < 0 || costePaso > pmRestantes)
+                break;
+
+            pmRestantes -= costePaso;
             destino = casilla;
         }
 
@@ -207,15 +214,23 @@ public class Bailarina_AvanzarBrasero : Task //Por ahora he puesto que el braser
             return true;
 
         Vector2Int destino = unidad.Posicion;
+        int pmRestantes = unidad.PuntosMovimiento;
+        UnitData datos = unidad.ObtenerDatos();
 
         foreach (Vector2Int casilla in camino)
         {
             if (casilla == unidad.Posicion)
                 continue;
 
-            if (!radioAccion.EsAlcanzable(casilla))
+            NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
+            if (nodo == null || nodo.Ocupado)
                 break;
 
+            int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
+            if (costePaso < 0 || costePaso > pmRestantes)
+                break;
+
+            pmRestantes -= costePaso;
             destino = casilla;
         }
 
