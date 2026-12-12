@@ -46,13 +46,13 @@ public class IA_Turn_Controller : MonoBehaviour
         Blackboard.lista_unidades_IA = new List<Unidad>();
         Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
         Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
-        lista_unidades_IA = new List<Unidad>();
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Oso, new Vector2Int(20, 16), TurnType.AI));
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(18, 16), TurnType.AI)); //Esto era el vudu pero lo he cambiado para probar la araña
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(30, 9), TurnType.AI));
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(30, 10), TurnType.AI));
+        Blackboard.lista_unidades_IA = new List<Unidad>();
+        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
+        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
+        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Oso, new Vector2Int(20, 16), TurnType.AI));
+        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(18, 16), TurnType.AI)); //Esto era el vudu pero lo he cambiado para probar la araña
+        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(30, 9), TurnType.AI));
+        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(30, 10), TurnType.AI));
 
         //Inicializar blackboard
         Blackboard.gestor_fabricas = gestorFabricas; //esto con que se lo de una vez vamos que chutamos
@@ -106,11 +106,15 @@ public class IA_Turn_Controller : MonoBehaviour
         
         for (int repeticion = 0; repeticion < Blackboard.current_IA_turns; repeticion++)
         {
+            ResetUnits(); //Para poder volver a moverlas
+
             int index = 3;
-            Unidad unidad_aleatoria = lista_unidades_IA[index]; 
+            Unidad unidad_aleatoria = Blackboard.lista_unidades_IA[index]; 
             // Espera los segundos configurados en el Inspector
             yield return new WaitForSeconds(retardoTurnoIA);
 
+
+            //PRIMERO: vemos si hay una accion global que tenga que hacerse (crear unidades)
             UnitType accion_global;
             if(Blackboard.TryLeerBlackboard("accion_global", out accion_global)){
                 Blackboard.BorrarBlackboard("accion_global");
@@ -118,10 +122,24 @@ public class IA_Turn_Controller : MonoBehaviour
                 Blackboard.EscribirBlackboard("crear_unidad", accion_global);
                 new General_CrearUnidad().run();
             }
-    
-            Debug.Log("Cantidad de unidades IA: " + lista_unidades_IA.Count);
 
-            for (int i = 0; i < lista_unidades_IA.Count; i++)
+            //SEGUNDO: Elige una unidad; segun el estado, tiene una prioridad:
+            //  * ECONOMIA: Aranya / Explorador
+            //  * ATAQUE:   Vudu / Oso / Bailarina / Mono
+            //  * DEFENSA:  Oso / Mono / Bailarina
+
+            List<UnitType> prioridades = ObtenerPrioridadesUnidades(Blackboard.estado_actual);
+            Unidad unidad_aleatoria = prioridades[random.Next(prioridades.Count)]; //elige una aleatoria de la lista de prioridades (asi hay un poco de movimiento)
+
+            Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
+
+            unit_task.SetUnidad(unidad_aleatoria);
+            unit_task.run();
+
+    
+            /*Debug.Log("Cantidad de unidades IA: " + Blackboard.lista_unidades_IA.Count);
+
+            for (int i = 0; i < Blackboard.lista_unidades_IA.Count; i++)
             {
                  Debug.Log("Unidad en posición " + i + ": " +
                 (lista_unidades_IA[i] == null ? "NULL" : lista_unidades_IA[i].name));
@@ -132,13 +150,38 @@ public class IA_Turn_Controller : MonoBehaviour
             unit_task.SetUnidad(unidad_aleatoria);
             unit_task.run();
 
-            //general_BT.run();
+            //general_BT.run();*/
         }
 
         if (TurnManager.Instance != null && TurnManager.Instance.IsAITurn())
         {
             TurnManager.Instance.textMeshPro.text = "La IA ha terminado su turno.";
             TurnManager.Instance.EndTurn();
+        }
+    }
+
+    private void ResetUnits() {
+        foreach (Unidad u in Blackboard.lista_unidades_IA) {
+            u.haMovido = false;
+            u.haAtacado = false;
+        }
+    }
+
+    private List<UnitType> ObtenerPrioridadesUnidades(Estados_IAGeneral estado)
+    {
+        switch (estado)
+        {
+            case Estados_IAGeneral.Economia:
+                return new List<UnitType> { UnitType.Aranya, UnitType.Explorador, UnitType.Peon };
+
+            case Estados_IAGeneral.Ataque:
+                return new List<UnitType> { UnitType.Vudu, UnitType.Oso, UnitType.Bailarina, UnitType.Mono, UnitType.Peon };
+
+            case Estados_IAGeneral.Defensa:
+                return new List<UnitType> { UnitType.Oso, UnitType.Mono, UnitType.Bailarina, UnitType.Peon };
+
+            default:
+                return new List<UnitType> { UnitType.Peon };
         }
     }
 }
