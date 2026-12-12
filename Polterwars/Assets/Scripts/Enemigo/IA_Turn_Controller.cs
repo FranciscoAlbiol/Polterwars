@@ -175,6 +175,11 @@ public class IA_Turn_Controller : MonoBehaviour
             Task unit_task = behaviour_trees_database[unidad_aleatoria];
             unit_task.SetUnidad(u_elegida);
             unit_task.run();
+
+            while (u_elegida != null && u_elegida.EstaMoviendo)//para esperar a que acabe de moverse
+            {
+                yield return null;
+            }
         }
 
         if (TurnManager.Instance != null && TurnManager.Instance.IsAITurn())
