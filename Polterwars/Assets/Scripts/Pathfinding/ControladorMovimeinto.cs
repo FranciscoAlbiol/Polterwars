@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,6 +23,7 @@ public class ControladorMovimiento : MonoBehaviour
     private Unidad unidadSeleccionada;
     private Unidad unidadDeLaOrden;
     private bool ordenEnCurso = false;
+    private bool movimientoEnCurso = false;
 
     private List<Vector2Int> caminoActual = new List<Vector2Int>();
 
@@ -94,7 +96,8 @@ public class ControladorMovimiento : MonoBehaviour
     private void AlHacerClickEnCasilla(Tile tile)
     {
         print("Seleccionando casilla");
-        if (turnManager.IsAITurn())
+
+        if (turnManager.IsAITurn() || movimientoEnCurso)
             return;
 
         FindObjectOfType<ControladorProduccion>().CerrarPanel();
@@ -105,12 +108,14 @@ public class ControladorMovimiento : MonoBehaviour
             return;
         }
 
-        if (modoActual != ModoAccion.Mover) //Botón mover desactivado
+        if (modoActual != ModoAccion.Mover)
             return;
+
         if (unidadSeleccionada.haMovido)
             return;
+
         if (ordenEnCurso && unidadSeleccionada != unidadDeLaOrden)
-        return;
+            return;
 
         Vector2Int destino = new Vector2Int(
             Mathf.RoundToInt(tile.transform.position.x),
@@ -122,20 +127,38 @@ public class ControladorMovimiento : MonoBehaviour
         if (!radioActual.EsAlcanzable(destino))
             return;
 
-        List<Vector2Int> camino = radioActual.ObtenerCamino(unidadSeleccionada.Posicion, destino);//Usa Dijsktra
+        List<Vector2Int> camino = radioActual.ObtenerCamino(
+            unidadSeleccionada.Posicion,
+            destino
+        );
 
-
-        if (camino.Count -1 <=0)
+        if (camino == null || camino.Count - 1 <= 0)
             return;
 
-        Vector2Int posicionAnterior = unidadSeleccionada.Posicion;
-        gridManager.Liberar_Posicion(posicionAnterior);
+        // Conservamos la comprobación de captura de refinerías.
+        bool puedeTomar = gridDatos.Puede_Tomar_Refineria(
+            destino,
+            unidadSeleccionada.owner
+        );
 
-        unidadSeleccionada.MoverA(destino);
-        gridManager.Ocupar_Posicion(destino);
+        Unidad unidad = unidadSeleccionada;
 
-        bool puedeTomar = gridDatos.Puede_Tomar_Refineria(destino, unidadSeleccionada.owner);
-        unidadSeleccionada.haMovido = true;
+        movimientoEnCurso = true;
+
+        unidad.MoverA(camino);
+
+        StartCoroutine(EsperarFinMovimiento(unidad, puedeTomar));
+    }
+
+    private IEnumerator EsperarFinMovimiento(Unidad unidad, bool puedeTomar)
+    {
+        while (unidad.EstaMoviendo)
+        {
+            yield return null;
+        }
+
+        // El movimiento ha terminado.
+        unidad.haMovido = true;
 
         ActualizarBotonesAccion();
 
@@ -145,12 +168,14 @@ public class ControladorMovimiento : MonoBehaviour
 
         radioActual = Dijkstra.CalcularRadio(
             gridDatos,
-            unidadSeleccionada.Posicion,
-            unidadSeleccionada,
-            unidadSeleccionada.PuntosMovimiento
+            unidad.Posicion,
+            unidad,
+            unidad.PuntosMovimiento
         );
 
         MostrarRadio();
+
+        movimientoEnCurso = false;
     }
 
     private void SuscribirseACasillas()
