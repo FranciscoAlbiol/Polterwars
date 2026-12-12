@@ -123,15 +123,23 @@ public class MonoC_Huir : Task //...Huye.
             return false;
 
         Vector2Int destino = unidad.Posicion;
+        int pmRestantes = unidad.PuntosMovimiento;
+        UnitData datos = unidad.ObtenerDatos();
 
         foreach (Vector2Int casilla in camino)
         {
             if (casilla == unidad.Posicion)
                 continue;
 
-            if (!radioAccion.EsAlcanzable(casilla))
+            NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
+            if (nodo == null || nodo.Ocupado)
                 break;
 
+            int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
+            if (costePaso < 0 || costePaso > pmRestantes)
+                break;
+
+            pmRestantes -= costePaso;
             destino = casilla;
         }
 
