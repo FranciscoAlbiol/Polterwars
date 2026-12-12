@@ -7,20 +7,32 @@ public class Vudu_Behaviour_Tree : Task // raiz
     public override void add_hijos()
     {
         // El orden IMPORTA: Se har� primero la de arriba, �ltimo la de abajo, etc.
-        hijos.Add(new Vudu_ElegirPrioridad());
         hijos.Add(new Vudu_ElegirAtacar());
+        hijos.Add(new Vudu_ElegirPrioridad());
     }
-
-    public override bool run() // Lo he cambiado a una secuencia -> Decide a d�nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
-    {                          // Ya veremos si es mejor invertir el orden, igual s� lo es. Una secuencia sigue hasta que uno da false, si se a�aden m�s hijos pues sigue hasta que o se quede sin hijos o uno de false.
+    public override bool run()
+    {
         foreach (Task c in hijos)
         {
-            if (!c.run())
-                return false;
+            if (c.run())
+            {
+                return true;
+            }
         }
 
-        return true;
+        return false;
     }
+
+    // public override bool run() // Lo he cambiado a una secuencia -> Decide a d�nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
+    // {                          // Ya veremos si es mejor invertir el orden, igual s� lo es. Una secuencia sigue hasta que uno da false, si se a�aden m�s hijos pues sigue hasta que o se quede sin hijos o uno de false.
+    //     foreach (Task c in hijos)
+    //     {
+    //         if (!c.run())
+    //             return false;
+    //     }
+
+    //     return true;
+    // }
 }
 
 public class Vudu_ElegirPrioridad : Task
@@ -91,15 +103,15 @@ public class Vudu_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioAccion = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            unidad.PuntosMovimiento
-        );
+        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
+        //     gridDatos,
+        //     unidad.Posicion,
+        //     unidad,
+        //     unidad.PuntosMovimiento
+        // );
 
-        if (radioAccion == null)
-            return true;
+        // if (radioAccion == null)
+        //     return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -158,23 +170,37 @@ public class Vudu_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
 public class Vudu_Atacar : Task
 {
     public Unidad unidad_atacada = null;
+    public Fabrica fabrica_atacada = null;
 
     public override bool run()
     {
-        if (unidad == null || unidad_atacada == null)
-        {
-            Debug.LogError("No hay unidad para atacar");
+        if (unidad == null)
             return false;
+
+        int ataque_unidad = unidad.ObtenerAtaque();
+
+        // Atacar unidad
+        if (unidad_atacada != null)
+        {
+            unidad_atacada.PerderVida(ataque_unidad);
+
+            // El Vudú recibe daño de vuelta si ataca a otro Vudú
+            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu)
+                unidad.PerderVida(ataque_unidad);
+
+            unidad_atacada = null;
+            return true;
         }
 
-        Debug.Log(unidad_atacada.ObtenerDatos().tipo);
-        int ataque_unidad = unidad.ObtenerAtaque();
-        unidad_atacada.PerderVida(ataque_unidad);
-        if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque_unidad);
-       
+        // Atacar fábrica o brasero
+        if (fabrica_atacada != null)
+        {
+            fabrica_atacada.PerderVida(ataque_unidad);
+            fabrica_atacada = null;
+            return true;
+        }
 
-        unidad_atacada = null;
-        return true;
+        return false;
     }
 }
 
@@ -189,41 +215,81 @@ public class Vudu_ComprobarEnemigosRango : Task
 
     public override bool run()
     {
-        if (unidad == null || GameManager.gameManager == null || GameManager.gameManager.lista_unidades_jugador == null)
+        if (unidad == null)
             return false;
 
-        int alcance_atacante = unidad.ObtenerAlcance();
-        ControladorMovimiento controlador = unidad.controlador;
-        GridDatos gridDatos = controlador.ObtenerDatosGrid();
+        int alcance = unidad.ObtenerAlcance();
 
-        RadioAccion radio_ataque = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            alcance_atacante
-        );
-
-        if (radio_ataque == null)
-            return false;
-
-        foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
+        // 1. Buscar unidades enemigas
+        if (GameManager.gameManager != null &&
+            GameManager.gameManager.lista_unidades_jugador != null)
         {
-            if (u != null && radio_ataque.EsAlcanzable(u.Posicion))
+            foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
             {
-                SetUnidadAtacada(u);
+                if (u == null || u.owner == unidad.owner)
+                    continue;
+
+                int distancia =
+                    Mathf.Abs(unidad.Posicion.x - u.Posicion.x) +
+                    Mathf.Abs(unidad.Posicion.y - u.Posicion.y);
+
+                if (distancia <= alcance)
+                {
+                    nodoAtacar.unidad_atacada = u;
+                    nodoAtacar.fabrica_atacada = null;
+                    return true;
+                }
+            }
+        }
+
+        GridManager gridManager =
+            UnityEngine.Object.FindObjectOfType<GridManager>();
+
+        if (gridManager == null)
+            return false;
+
+        // 2. Buscar fábricas enemigas
+        if (gridManager.fabricas != null)
+        {
+            foreach (Fabrica f in gridManager.fabricas)
+            {
+                if (f == null || f.owner == unidad.owner)
+                    continue;
+
+                int distancia =
+                    Mathf.Abs(unidad.Posicion.x - f.posicion.x) +
+                    Mathf.Abs(unidad.Posicion.y - f.posicion.y);
+
+                if (distancia <= alcance)
+                {
+                    nodoAtacar.unidad_atacada = null;
+                    nodoAtacar.fabrica_atacada = f;
+                    return true;
+                }
+            }
+        }
+
+        // 3. Buscar el brasero enemigo
+        Brasero braseroEnemigo = unidad.owner == TurnType.AI
+            ? gridManager.brasero_jugador
+            : gridManager.brasero_IA;
+
+        if (braseroEnemigo != null &&
+            braseroEnemigo.FabricaBrasero != null)
+        {
+            int distancia =
+                Mathf.Abs(unidad.Posicion.x - braseroEnemigo.posicion.x) +
+                Mathf.Abs(unidad.Posicion.y - braseroEnemigo.posicion.y);
+
+            if (distancia <= alcance)
+            {
+                nodoAtacar.unidad_atacada = null;
+                nodoAtacar.fabrica_atacada = braseroEnemigo.FabricaBrasero;
                 return true;
             }
         }
 
-        return false; // no habia unidades en rango
-    }
-
-    private void SetUnidadAtacada(Unidad u)
-    {
-        if (nodoAtacar != null)
-        {
-            nodoAtacar.unidad_atacada = u;
-        }
+        return false;
     }
 }
 
