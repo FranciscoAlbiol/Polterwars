@@ -115,7 +115,7 @@ public class MonoC_Huir : Task //...Huye.
             unidad.Posicion,
             posicionBraseroEnemigo,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+            unidad.ObtenerDatos().perfilHuida,
             controlador.influenceMapManager
         );
 
@@ -205,7 +205,7 @@ public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero se
             unidad.Posicion,
             posicionBrasero,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+            unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager
         );
 

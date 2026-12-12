@@ -120,7 +120,7 @@ public class Bailarina_Huir : Task //...Huye.
             unidad.Posicion,
             posicionBraseroEnemigo,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+            unidad.ObtenerDatos().perfilHuida,
             controlador.influenceMapManager
         );
 
@@ -209,7 +209,7 @@ public class Bailarina_AvanzarBrasero : Task //Por ahora he puesto que el braser
             unidad.Posicion,
             posicionBrasero,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+            unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager
         );
 

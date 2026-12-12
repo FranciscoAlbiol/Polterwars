@@ -106,7 +106,7 @@ public class Oso_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 
             unidad.Posicion,
             posicionBrasero,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+            unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager
         );
 

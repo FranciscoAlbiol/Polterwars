@@ -155,7 +155,7 @@ public class Explorador_AvanzarNiebla : Task
             unidad.Posicion,
             objetivoExploracion,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+            unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager
         );
 

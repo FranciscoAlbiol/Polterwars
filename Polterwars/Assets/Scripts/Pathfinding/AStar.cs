@@ -4,8 +4,8 @@ using UnityEngine;
 public static class AStar
 {
 
-    private const float PESO_TERRENO = 1f;//Luego se podran personalizar para cada unidad
-    private const float PESO_TACTICO = 4f;//Luego se podran personalizar para cada unidad
+    private const float PESO_TERRENO = 0.25f; // Ajustable (nunca 0)
+    private const float PESO_TACTICO = 1f - PESO_TERRENO;
     public static List<Vector2Int> CalcularCamino(
         GridDatos grid,
         Vector2Int origen,
@@ -120,13 +120,13 @@ public static class AStar
     Vector2Int actual,
     Vector2Int destino)
     {
-        return (
+        return ((
             Mathf.Abs(actual.x - destino.x) +
             Mathf.Abs(actual.y - destino.y)
-        ) / 3f; //para que no sobrestime el coste total porque lo hemos normalizado
+        ) / 3f) * PESO_TERRENO; // Escala igual que el coste mínimo real de una casilla
     }
 
-    private static List<Vector2Int> ReconstruirCamino(
+private static List<Vector2Int> ReconstruirCamino(
         Dictionary<Vector2Int, Vector2Int> padres,
         Vector2Int origen,
         Vector2Int destino)
@@ -146,5 +146,122 @@ public static class AStar
         camino.Reverse();
 
         return camino;
+    }
+
+    public static List<Vector2Int> CalcularCamino(
+        GridDatos grid,
+        Vector2Int origen,
+        Vector2Int destino,
+        Unidad unidad,
+        PerfilTactico perfil,//recibe el perfil
+        InfluenceMapManager influenceMap)
+    {
+        List<Vector2Int> pendientes = new List<Vector2Int>();
+        List<Vector2Int> visitados = new List<Vector2Int>();
+
+        Dictionary<Vector2Int, float> costes = new Dictionary<Vector2Int, float>();
+        Dictionary<Vector2Int, Vector2Int> padres = new Dictionary<Vector2Int, Vector2Int>();
+
+        NodoGrid nodoDestino = grid.ObtenerNodo(destino);
+
+        if (nodoDestino == null ||
+            CostesPM.ObtenerCoste(unidad.ObtenerDatos(), nodoDestino.Terreno) < 0 ||
+            nodoDestino.Ocupado)
+        {
+            return new List<Vector2Int>();
+        }
+
+        // Aseguramos que pesoTerreno nunca sea 0 (mínimo 0.05f)
+        float pesoTerreno = Mathf.Clamp(perfil.pesoTerreno, 0.05f, 1f);
+        float pesoTactico = 1f - pesoTerreno;
+
+        costes[origen] = 0;
+        pendientes.Add(origen);
+
+        while (pendientes.Count > 0)
+        {
+            Vector2Int actual = pendientes[0];
+
+            foreach (Vector2Int posicion in pendientes)
+            {
+                float valorActual = costes[actual] + CalcularHeuristicaConPeso(actual, destino, pesoTerreno);
+                float valorNuevo = costes[posicion] + CalcularHeuristicaConPeso(posicion, destino, pesoTerreno);
+
+                if (valorNuevo < valorActual)
+                {
+                    actual = posicion;
+                }
+            }
+
+            pendientes.Remove(actual);
+
+            if (actual == destino)
+            {
+                return ReconstruirCamino(padres, origen, destino);
+            }
+
+            visitados.Add(actual);
+
+            List<NodoGrid> vecinos = grid.ObtenerVecinos(actual);
+
+            foreach (NodoGrid vecino in vecinos)
+            {
+                Vector2Int posicionVecina = vecino.Posicion;
+
+                int costeMovimiento = CostesPM.ObtenerCoste(
+                    unidad.ObtenerDatos(),
+                    vecino.Terreno
+                );
+
+                if (vecino.Ocupado)
+                    costeMovimiento = -1;
+
+                if (costeMovimiento >= 0 &&
+                    !visitados.Contains(posicionVecina))
+                {
+                    Tile tile = grid.ObtenerTile(posicionVecina);
+
+                    float costeTactico = TacticalEvaluator.EvaluarCosteCasilla(
+                        tile,
+                        unidad.owner,
+                        perfil,
+                        influenceMap
+                    );
+
+                    float costeTerreno = costeMovimiento / 3f;
+
+                    float costeCasilla =
+                        pesoTerreno * costeTerreno +
+                        pesoTactico * costeTactico;
+
+                    float nuevoCoste = costes[actual] + costeCasilla;
+
+                    if (!costes.ContainsKey(posicionVecina) ||
+                        nuevoCoste < costes[posicionVecina])
+                    {
+                        costes[posicionVecina] = nuevoCoste;
+                        padres[posicionVecina] = actual;
+
+                        if (!pendientes.Contains(posicionVecina))
+                        {
+                            pendientes.Add(posicionVecina);
+                        }
+                    }
+                }
+            }
+        }
+
+        return new List<Vector2Int>();
+    }
+
+    private static float CalcularHeuristicaConPeso(
+        Vector2Int actual,
+        Vector2Int destino,
+        float pesoTerreno)
+    {
+        return ((
+            Mathf.Abs(actual.x - destino.x) +
+            Mathf.Abs(actual.y - destino.y)
+        ) / 3f) * pesoTerreno;
     }
 }
