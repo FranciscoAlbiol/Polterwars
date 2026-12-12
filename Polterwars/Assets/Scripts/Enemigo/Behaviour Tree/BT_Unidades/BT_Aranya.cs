@@ -210,6 +210,8 @@ public class Aranya_AvanzarBrasero : Task
         Vector2Int destino = unidad.Posicion;
         int pmRestantes = unidad.PuntosMovimiento;
         UnitData datos = unidad.ObtenerDatos();
+        List<Vector2Int> caminoMovimiento = new List<Vector2Int>();
+        caminoMovimiento.Add(unidad.Posicion);
 
         foreach (Vector2Int casilla in camino)
         {
@@ -225,13 +227,13 @@ public class Aranya_AvanzarBrasero : Task
                 break;
 
             pmRestantes -= costePaso;
-            destino = casilla;
+            caminoMovimiento.Add(casilla);
         }
 
-        if (destino == unidad.Posicion)
+        if (caminoMovimiento.Count <= 1)
             return true;
 
-        unidad.MoverA(destino);
+        unidad.MoverA(caminoMovimiento);
 
         return true;
     }
@@ -258,7 +260,7 @@ public class Aranya_Atacar : Task
         {
             Debug.Log("ARAÑA: Atacando unidad.");
             unidad_atacada.PerderVida(ataque);
-
+            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque);
             unidad_atacada = null;
             return true;
         }
