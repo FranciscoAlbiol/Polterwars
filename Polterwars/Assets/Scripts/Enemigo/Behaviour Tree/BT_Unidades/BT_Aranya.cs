@@ -120,7 +120,7 @@ public class Aranya_Huir : Task
             unidad.Posicion,
             posicionBraseroEnemigo,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+            unidad.ObtenerDatos().perfilHuida, 
             controlador.influenceMapManager
         );
 
@@ -203,7 +203,7 @@ public class Aranya_AvanzarBrasero : Task
             unidad.Posicion,
             posicionBrasero,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+            unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager
         );
 

@@ -8,8 +8,16 @@ public class InfluenceMapManager : MonoBehaviour
     [SerializeField] private GridManager gridManager;
     [SerializeField] private NieblaManager nieblaManager;
     public bool usarNieblaEnMapa = true;
+    public bool mostrarMapaUnidades = true;
+    public bool mostrarMapaFabricas = false;
+    public bool mostrarMapaRecursos = false;
 
     private const int MAX_INFLUENCE_DISTANCE = 4;
+    [Header("Topes fijos de normalización")]
+    [SerializeField] private float maxUnitInfluenceRef = 5f;
+    [SerializeField] private float maxFactoryInfluenceRef = 4f;
+    [SerializeField] private float maxNeutralRefineryRef = 5f;
+    [SerializeField] private float maxOwnedRefineryRef = 2f;
 
     // Mapas de influencia de seguridad
     private Dictionary<Tile, float> playerInfluence;
@@ -42,9 +50,7 @@ public class InfluenceMapManager : MonoBehaviour
     private List<Unidad> units;
     private float minSecurity;
     private float maxSecurity;
-    public bool mostrarMapaUnidades = true;
-    public bool mostrarMapaFabricas = false;
-    public bool mostrarMapaRecursos = false;
+    
 
     private void Start()
     {
@@ -566,6 +572,31 @@ public class InfluenceMapManager : MonoBehaviour
         return aiRefineryInfluence[tile];
     }
 
+    public float GetPlayerFactoryInfluenceNormalized(Tile tile)
+    {
+        return Mathf.InverseLerp(0f, maxFactoryInfluenceRef, GetPlayerFactoryInfluence(tile));
+    }
+
+    public float GetAIFactoryInfluenceNormalized(Tile tile)
+    {
+        return Mathf.InverseLerp(0f, maxFactoryInfluenceRef, GetAIFactoryInfluence(tile));
+    }
+
+    public float GetNeutralResourceInfluenceNormalized(Tile tile)
+    {
+        return Mathf.InverseLerp(0f, maxNeutralRefineryRef, GetNeutralResourceInfluence(tile));
+    }
+
+    public float GetPlayerRefineryInfluenceNormalized(Tile tile)
+    {
+        return Mathf.InverseLerp(0f, maxOwnedRefineryRef, GetPlayerRefineryInfluence(tile));
+    }
+
+    public float GetAIRefineryInfluenceNormalized(Tile tile)
+    {
+        return Mathf.InverseLerp(0f, maxOwnedRefineryRef, GetAIRefineryInfluence(tile));
+    }
+
     private void VisualizarMapa()
     {
         foreach (Tile tile in gridManager.GetAllTiles())
@@ -694,72 +725,50 @@ public class InfluenceMapManager : MonoBehaviour
 
     private void CalculateNormalizedInfluenceMaps()
     {
-        Dictionary<Tile, float> differenceMap =
-            new Dictionary<Tile, float>();
-
-        Dictionary<Tile, float> tensionMap =
-            new Dictionary<Tile, float>();
+        Dictionary<Tile, float> differenceMap = new Dictionary<Tile, float>();
+        Dictionary<Tile, float> tensionMap = new Dictionary<Tile, float>();
 
         foreach (Tile tile in gridManager.GetAllTiles())
         {
             float player = playerInfluence[tile];
             float ai = aiInfluence[tile];
 
-            // Diferencia: IA menos jugador.
+            // Diferencia: IA (propia) menos Jugador (enemiga) -> (A - E)
             differenceMap[tile] = ai - player;
 
-            // Tensión: suma de ambas influencias.
+            // Tensión: suma de ambas influencias
             tensionMap[tile] = ai + player;
         }
 
-        NormalizeMap(playerInfluence, playerInfluenceNormalized, 0f);
-        NormalizeMap(aiInfluence, aiInfluenceNormalized, 0f);
+        // 1. Unidades individuales
+        NormalizeMap(playerInfluence, playerInfluenceNormalized, 0f, maxUnitInfluenceRef);
+        NormalizeMap(aiInfluence, aiInfluenceNormalized, 0f, maxUnitInfluenceRef);
 
+        // 2. Peligro (A - E) 
         NormalizeMap(
             differenceMap,
             influenceDifferenceNormalized,
-            0.5f
+            maxUnitInfluenceRef,
+            -maxUnitInfluenceRef
         );
 
-        NormalizeMap(
-            tensionMap,
-            influenceTensionNormalized,
-            0f
-        );
+        // 3. Tensión
+        NormalizeMap(tensionMap, influenceTensionNormalized, 0f, maxUnitInfluenceRef * 2f);
     }
 
 
     private void NormalizeMap(
-        Dictionary<Tile, float> original,
-        Dictionary<Tile, float> normalized,
-        float defaultValue)
+    Dictionary<Tile, float> original,
+    Dictionary<Tile, float> normalized,
+    float zeroPointValue,
+    float onePointValue)
     {
-        float min = float.MaxValue;
-        float max = float.MinValue;
-
-        foreach (float value in original.Values)
-        {
-            min = Mathf.Min(min, value);
-            max = Mathf.Max(max, value);
-        }
-
         if (original.Count == 0)
             return;
 
         foreach (KeyValuePair<Tile, float> entry in original)
         {
-            float result;
-
-            if (Mathf.Approximately(min, max))
-            {
-                result = defaultValue;
-            }
-            else
-            {
-                result = Mathf.InverseLerp(min, max, entry.Value);
-            }
-
-            normalized[entry.Key] = result;
+            normalized[entry.Key] = Mathf.InverseLerp(zeroPointValue, onePointValue, entry.Value);
         }
     }
 

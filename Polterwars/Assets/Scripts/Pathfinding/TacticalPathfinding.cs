@@ -46,14 +46,14 @@ public static class TacticalPathfinding
             case CriterioTactico.BuscarAliados:
                 return 1f - influenciaAliada;
 
-            case CriterioTactico.ValorarAmbos: //favorece las dominadas por su bando
+            case CriterioTactico.ValorarAmbos: // favorece las dominadas por su bando
                 {
-                    float diferencia = influenceMap.GetInfluenceDifferenceNormalized(tile);
+                    float peligroParaIA = influenceMap.GetInfluenceDifferenceNormalized(tile);
 
                     if (unidad.owner == TurnType.AI)
-                        return 1f - diferencia;
+                        return peligroParaIA;
 
-                    return diferencia;
+                    return 1f - peligroParaIA;
                 }
 
             case CriterioTactico.Tension:

@@ -120,7 +120,7 @@ public class Peon_Huir : Task
             unidad.Posicion,
             posicionBraseroEnemigo,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+            unidad.ObtenerDatos().perfilHuida,
             controlador.influenceMapManager
         );
 
@@ -218,7 +218,7 @@ public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
             unidad.Posicion,
             posicionBrasero,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+             unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager
         );
 
