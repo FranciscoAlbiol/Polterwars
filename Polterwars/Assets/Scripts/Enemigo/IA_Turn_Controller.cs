@@ -23,7 +23,8 @@ public class IA_Turn_Controller : MonoBehaviour
         Task oso_BT = new Oso_Behaviour_Tree();
         Task vudu_BT = new Vudu_Behaviour_Tree();
         Task bailarina_BT = new Bailarina_Behaviour_Tree();
-        Task mono_BT = new Bailarina_Behaviour_Tree();
+        Task mono_BT = new MonoC_Behaviour_Tree();
+        Task explorador_BT = new Explorador_Behaviour_Tree();
         general_BT = new IAGeneral_Behaviour_Tree();
 
         peon_BT.create_node();
@@ -32,6 +33,7 @@ public class IA_Turn_Controller : MonoBehaviour
         vudu_BT.create_node();
         bailarina_BT.create_node();
         mono_BT.create_node();
+        explorador_BT.create_node();
         general_BT.create_node();
 
 
@@ -41,6 +43,7 @@ public class IA_Turn_Controller : MonoBehaviour
         behaviour_trees_database.Add(UnitType.Vudu, vudu_BT);
         behaviour_trees_database.Add(UnitType.Bailarina, bailarina_BT);
         behaviour_trees_database.Add(UnitType.Mono, mono_BT);
+        behaviour_trees_database.Add(UnitType.Explorador, explorador_BT);
 
         //DEBUG: Crear unidades enemigas
         Blackboard.lista_unidades_IA = new List<Unidad>();
@@ -50,7 +53,7 @@ public class IA_Turn_Controller : MonoBehaviour
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Oso, new Vector2Int(20, 16), TurnType.AI));
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(18, 16), TurnType.AI)); //Esto era el vudu pero lo he cambiado para probar la araña
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Vudu, new Vector2Int(18, 16), TurnType.AI)); //Esto era el vudu pero lo he cambiado para probar la araña
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(30, 9), TurnType.AI));
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(30, 10), TurnType.AI));
 

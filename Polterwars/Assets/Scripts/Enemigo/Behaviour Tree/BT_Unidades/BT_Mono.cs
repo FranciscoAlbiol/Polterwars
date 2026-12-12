@@ -252,6 +252,8 @@ public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero se
 public class MonoC_Atacar : Task   //literalmente atacar
 {
 
+    public Unidad unidad_atacada = null;
+
     public List<Unidad> unidades_atacadas = new List<Unidad>();
 
     public override bool run()
@@ -266,6 +268,11 @@ public class MonoC_Atacar : Task   //literalmente atacar
         }
 
         int ataque_unidad = unidad.ObtenerAtaque();
+        unidad_atacada.PerderVida(ataque_unidad);
+        if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque_unidad);
+        
+
+        //huh?
 
         foreach (Unidad u in unidades_atacadas)
         {
@@ -275,6 +282,8 @@ public class MonoC_Atacar : Task   //literalmente atacar
                 u.PerderVida(ataque_unidad);
             }
         }
+
+
 
         unidades_atacadas.Clear();
         return true;

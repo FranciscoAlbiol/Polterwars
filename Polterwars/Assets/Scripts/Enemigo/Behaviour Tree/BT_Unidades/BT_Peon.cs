@@ -280,6 +280,7 @@ public class Peon_Atacar : Task
         int ataque_unidad = unidad.ObtenerAtaque();
         unidad_atacada.PerderVida(ataque_unidad);
         if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque_unidad);
+        
 
         unidad_atacada = null;
         return true;
