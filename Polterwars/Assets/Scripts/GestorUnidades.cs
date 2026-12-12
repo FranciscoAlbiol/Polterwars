@@ -44,7 +44,7 @@ public class GestorUnidades : MonoBehaviour
             influenceMapManager.SuscribirUnidad(nuevaUnidad);
         }
 
-unidades.Add(nuevaUnidad);
+        unidades.Add(nuevaUnidad);
 
         Debug.Log(
             "Unidad creada: " + tipo +
@@ -65,7 +65,7 @@ unidades.Add(nuevaUnidad);
         return nuevaUnidad;
     }
 
-    private bool PuedeFabricarUnidad(UnitType tipo, TurnType duenyo)
+    public bool PuedeFabricarUnidad(UnitType tipo, TurnType duenyo)
     {
         UnitData datos = prefabUnidad.ObtenerDatos(tipo);
 

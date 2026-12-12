@@ -101,9 +101,9 @@ public class IA_Turn_Controller : MonoBehaviour
     // Aquí ocurre la espera y luego se ejecuta tu lógica original
     private IEnumerator MakeActionWithDelay()
     {
-        general_BT.run();
         yield return new WaitForSeconds(retardoTurnoIA);
-
+        general_BT.run(); //primero, miramos la situacion
+        
         for (int repeticion = 0; repeticion < Blackboard.current_IA_turns; repeticion++)
         {
             int index = 3;
@@ -111,6 +111,13 @@ public class IA_Turn_Controller : MonoBehaviour
             // Espera los segundos configurados en el Inspector
             yield return new WaitForSeconds(retardoTurnoIA);
 
+            UnitType accion_global;
+            if(Blackboard.TryLeerBlackboard("accion_global", out accion_global)){
+                Blackboard.BorrarBlackboard("accion_global");
+                
+                Blackboard.EscribirBlackboard("crear_unidad", accion_global);
+                new General_CrearUnidad().run();
+            }
     
             Debug.Log("Cantidad de unidades IA: " + lista_unidades_IA.Count);
 

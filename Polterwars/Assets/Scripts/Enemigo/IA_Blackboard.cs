@@ -45,7 +45,7 @@ public static class Blackboard
             return true;
         }
 
-        Debug.Log("Key not in Blackboards");
+        Debug.Log($"Key {key} not in Blackboards");
         value = default;
         return false;
     }

@@ -32,7 +32,7 @@ public class Brasero : MonoBehaviour
         Fabrica nuevaFabrica = Instantiate(prefabFabrica);
         nuevaFabrica.Configurar(TipoFabrica.Brasero, equipo, posicion);
 
-        setRadioAtaque();
+        //setRadioAtaque();
     }
 
     public void PerderVida(int vida_quitada) {
@@ -44,7 +44,7 @@ public class Brasero : MonoBehaviour
         mat_manager.dar_materiales(100, Tipos_Material.Almas, equipo);
     }
 
-    private void setRadioAtaque() {
+    /*private void setRadioAtaque() {
         Unidad unidad_auxiliar = new Unidad();
         unidad_auxiliar.Configurar(UnitType.Bailarina, new Vector2Int(-1, -1), equipo);
 
@@ -57,7 +57,7 @@ public class Brasero : MonoBehaviour
             unidad_auxiliar,
             5
         );
-    }
+    }*/
 
     private void AtacarCercania() {
         //Se llama al inicio del turno del equipo correspondiente (seguramente haya una funcion publica que lo haga todo)
