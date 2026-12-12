@@ -176,7 +176,14 @@ public class ControladorMovimiento : MonoBehaviour
             print("KICK HIS ASS");
             int ataque_unidad = unidad_atacante.ObtenerAtaque();
             unidad_atacada.PerderVida(ataque_unidad);
+
+            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu && unidad_atacada.owner == TurnType.Player && unidad_atacada.owner != TurnType.Player)
+            {
+                unidad_atacada.PerderVida(ataque_unidad);
+            }
         }
+
+       
 
     }
 

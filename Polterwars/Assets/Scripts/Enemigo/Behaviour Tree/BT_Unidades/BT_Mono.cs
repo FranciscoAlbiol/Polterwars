@@ -255,10 +255,7 @@ public class MonoC_Atacar : Task   //literalmente atacar
         int ataque_unidad = unidad.ObtenerAtaque();
         unidad_atacada.PerderVida(ataque_unidad);
         if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque_unidad);
-        if (unidad_atacada.ObtenerTipo() == UnitType.Vudu && unidad.owner == TurnType.Player && unidad_atacada.owner != TurnType.Player)
-        {
-            unidad.PerderVida(ataque_unidad);
-        }
+        
 
         //huh?
 
