@@ -20,7 +20,6 @@ public class IA_Turn_Controller : MonoBehaviour
         behaviour_trees_database = new Dictionary<UnitType, Task>(); //esto a lo mejor tengo que mandarlo al blackboard no se
 
         Task peon_BT = new Peon_Behaviour_Tree();
-        Task exploador_BT = new exploador_BT();
         Task aranya_BT = new Aranya_Behaviour_Tree();
         Task oso_BT = new Oso_Behaviour_Tree();
         Task vudu_BT = new Vudu_Behaviour_Tree();
@@ -151,12 +150,14 @@ public class IA_Turn_Controller : MonoBehaviour
 
             //Estaria bien mezclarla para que no elija siempre a la misma unidad
             List<UnitType> mezclados = prioridades.OrderBy(_ => Random.value).ToList();
+            List<Unidad> unidades_mezcladas = Blackboard.lista_unidades_IA.OrderBy(_ => Random.value).ToList();
+
             int intentos = mezclados.Count - 1;
             while(u_elegida == null && intentos >= 0){
                 unidad_aleatoria = mezclados[intentos]; //elige una aleatoria de la lista de prioridades (asi hay un poco de movimiento)
                 Debug.Log("ESTADO: " + Blackboard.estado_actual + " Unidad elegida: " + unidad_aleatoria + " Intentos: " + intentos);
 
-                foreach (Unidad u in Blackboard.lista_unidades_IA) {
+                foreach (Unidad u in unidades_mezcladas) {
                     if(u == null) continue;
 
                     if(u.ObtenerTipo() == unidad_aleatoria) {

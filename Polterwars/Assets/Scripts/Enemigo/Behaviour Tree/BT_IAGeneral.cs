@@ -15,11 +15,11 @@ public class IAGeneral_Behaviour_Tree : Task // raiz
     {
         foreach (Task c in hijos)
         {
-            if (!c.run())
-                return false;
+            if (c.run())
+                return true;
         }
 
-        return true;
+        return false;
     }
 }
 
