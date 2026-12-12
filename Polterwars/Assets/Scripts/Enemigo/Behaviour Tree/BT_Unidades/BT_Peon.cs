@@ -161,15 +161,23 @@ public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
             return true;
 
         Vector2Int destino = unidad.Posicion;
+        int pmRestantes = unidad.PuntosMovimiento;
+        UnitData datos = unidad.ObtenerDatos();
 
         foreach (Vector2Int casilla in camino)
         {
             if (casilla == unidad.Posicion)
                 continue;
 
-            if (!radioAccion.EsAlcanzable(casilla))
+            NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
+            if (nodo == null || nodo.Ocupado)
                 break;
 
+            int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
+            if (costePaso < 0 || costePaso > pmRestantes)
+                break;
+
+            pmRestantes -= costePaso;
             destino = casilla;
         }
 
