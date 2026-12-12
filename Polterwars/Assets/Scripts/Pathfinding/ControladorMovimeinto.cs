@@ -182,7 +182,7 @@ public class ControladorMovimiento : MonoBehaviour
                 unidad_atacada.PerderVida(ataque_unidad);
             }
         }
-
+        //ignorar este comentario a ver si me deja hacer pull request
        
 
     }
