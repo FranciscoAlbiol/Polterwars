@@ -179,7 +179,10 @@ public class MonoC_EjecutarOrdenIA : Task //Devuelve false hasta que tengamos ia
 {
     public override bool run()
     {
-        return false; //grillos
+        Task tarea_IA_general;
+        Blackboard.TryLeerBlackboard("objetivo_mono", out tarea_IA_general);
+        if (tarea_IA_general != null) return tarea_IA_general.run();
+        return false;
     }
 }
 
