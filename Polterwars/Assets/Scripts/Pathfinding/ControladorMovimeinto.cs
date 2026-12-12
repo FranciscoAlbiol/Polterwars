@@ -319,10 +319,10 @@ public class ControladorMovimiento : MonoBehaviour
 
             int ataque_unidad = unidad_atacante.ObtenerAtaque();
             unidad_atacada.PerderVida(ataque_unidad);
-            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu && unidad_atacada.owner == TurnType.Player && unidad_atacada.owner != TurnType.Player)
+            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu && unidad_atacada.owner != TurnType.Player)
             {
                 Debug.Log("FUNCIONA LOL");
-                unidad_atacada.PerderVida(ataque_unidad);
+                unidad_atacante.PerderVida(ataque_unidad);
             }
 
             return true;

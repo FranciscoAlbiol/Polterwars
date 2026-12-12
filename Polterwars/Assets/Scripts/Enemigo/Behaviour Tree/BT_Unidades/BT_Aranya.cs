@@ -258,7 +258,7 @@ public class Aranya_Atacar : Task
         {
             Debug.Log("ARAÑA: Atacando unidad.");
             unidad_atacada.PerderVida(ataque);
-            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque_unidad);
+            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque);
             unidad_atacada = null;
             return true;
         }
