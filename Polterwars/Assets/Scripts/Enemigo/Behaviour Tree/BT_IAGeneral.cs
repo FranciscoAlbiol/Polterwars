@@ -495,8 +495,9 @@ public class General_CrearUnidad : Task
 
             if (puede_crear)
             {
-                Blackboard.gestor_unidades.CrearUnidad(tipoUnidad, posicionSpawn, TurnType.AI);
+                Blackboard.lista_unidades_IA.Add(Blackboard.gestor_unidades.CrearUnidad(tipoUnidad, posicionSpawn, TurnType.AI));
                 Debug.Log($"IA creó {tipoUnidad} desde {fabrica.name} en {posicionSpawn}");
+                
                 return true;
             }
         }

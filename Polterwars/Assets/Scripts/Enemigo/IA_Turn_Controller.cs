@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
 public class IA_Turn_Controller : MonoBehaviour
 {
@@ -19,6 +20,7 @@ public class IA_Turn_Controller : MonoBehaviour
         behaviour_trees_database = new Dictionary<UnitType, Task>(); //esto a lo mejor tengo que mandarlo al blackboard no se
 
         Task peon_BT = new Peon_Behaviour_Tree();
+        Task exploador_BT = new exploador_BT();
         Task aranya_BT = new Aranya_Behaviour_Tree();
         Task oso_BT = new Oso_Behaviour_Tree();
         Task vudu_BT = new Vudu_Behaviour_Tree();
@@ -44,15 +46,12 @@ public class IA_Turn_Controller : MonoBehaviour
 
         //DEBUG: Crear unidades enemigas
         Blackboard.lista_unidades_IA = new List<Unidad>();
-        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
-        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
-        Blackboard.lista_unidades_IA = new List<Unidad>();
-        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
+        /*Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
         Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
         Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Oso, new Vector2Int(20, 16), TurnType.AI));
-        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(18, 16), TurnType.AI)); //Esto era el vudu pero lo he cambiado para probar la araña
-        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(30, 9), TurnType.AI));
-        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(30, 10), TurnType.AI));
+        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Explorador, new Vector2Int(18, 16), TurnType.AI));
+        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(20, 9), TurnType.AI));
+        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(20, 10), TurnType.AI));*/
 
         //Inicializar blackboard
         Blackboard.gestor_fabricas = gestorFabricas; //esto con que se lo de una vez vamos que chutamos
@@ -109,9 +108,15 @@ public class IA_Turn_Controller : MonoBehaviour
             ResetUnits(); //Para poder volver a moverlas
 
             int index = 3;
-            Unidad unidad_aleatoria = Blackboard.lista_unidades_IA[index]; 
             // Espera los segundos configurados en el Inspector
             yield return new WaitForSeconds(retardoTurnoIA);
+
+            Debug.Log("Unidades en la lista:");
+            foreach (Unidad u in Blackboard.lista_unidades_IA) {
+                if(u == null) continue;
+
+                Debug.Log(u.ObtenerTipo());
+            }
 
 
             //PRIMERO: vemos si hay una accion global que tenga que hacerse (crear unidades)
@@ -121,6 +126,7 @@ public class IA_Turn_Controller : MonoBehaviour
                 
                 Blackboard.EscribirBlackboard("crear_unidad", accion_global);
                 new General_CrearUnidad().run();
+                
             }
 
             //SEGUNDO: Elige una unidad; segun el estado, tiene una prioridad:
@@ -129,28 +135,42 @@ public class IA_Turn_Controller : MonoBehaviour
             //  * DEFENSA:  Oso / Mono / Bailarina
 
             List<UnitType> prioridades = ObtenerPrioridadesUnidades(Blackboard.estado_actual);
-            Unidad unidad_aleatoria = prioridades[random.Next(prioridades.Count)]; //elige una aleatoria de la lista de prioridades (asi hay un poco de movimiento)
 
-            Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
-
-            unit_task.SetUnidad(unidad_aleatoria);
-            unit_task.run();
-
-    
-            /*Debug.Log("Cantidad de unidades IA: " + Blackboard.lista_unidades_IA.Count);
-
-            for (int i = 0; i < Blackboard.lista_unidades_IA.Count; i++)
-            {
-                 Debug.Log("Unidad en posición " + i + ": " +
-                (lista_unidades_IA[i] == null ? "NULL" : lista_unidades_IA[i].name));
+            //SEGUNDO (Y MEDIO): Si no hay unidades en la lista, nos la puto megasopla, creamos una unidad
+            if(Blackboard.lista_unidades_IA.Count <= 0) {
+                Blackboard.EscribirBlackboard("crear_unidad", prioridades[Random.Range(0, prioridades.Count)]); //crea una de tipo aleatorio
+                new General_CrearUnidad().run();
+                continue;
             }
 
-            Task unit_task = behaviour_trees_database[unidad_aleatoria.ObtenerTipo()];
+            Unidad u_elegida = null;
+            UnitType unidad_aleatoria = default;
 
-            unit_task.SetUnidad(unidad_aleatoria);
+            //Estaria bien mezclarla para que no elija siempre a la misma unidad
+            List<UnitType> mezclados = prioridades.OrderBy(_ => Random.value).ToList();
+            int intentos = mezclados.Count - 1;
+            while(u_elegida == null && intentos >= 0){
+                unidad_aleatoria = mezclados[intentos]; //elige una aleatoria de la lista de prioridades (asi hay un poco de movimiento)
+                Debug.Log("ESTADO: " + Blackboard.estado_actual + " Unidad elegida: " + unidad_aleatoria + " Intentos: " + intentos);
+
+                foreach (Unidad u in Blackboard.lista_unidades_IA) {
+                    if(u == null) continue;
+
+                    if(u.ObtenerTipo() == unidad_aleatoria) {
+                        u_elegida = u;
+                        break;
+                    }
+                }
+
+                if(u_elegida == null) Debug.Log("No tenemos unidad de ese tipo");
+                else Debug.Log("Hemos encontrado una unidad de ese tipo");
+
+                intentos--;
+            }
+
+            Task unit_task = behaviour_trees_database[unidad_aleatoria];
+            unit_task.SetUnidad(u_elegida);
             unit_task.run();
-
-            //general_BT.run();*/
         }
 
         if (TurnManager.Instance != null && TurnManager.Instance.IsAITurn())
@@ -162,6 +182,12 @@ public class IA_Turn_Controller : MonoBehaviour
 
     private void ResetUnits() {
         foreach (Unidad u in Blackboard.lista_unidades_IA) {
+            if (u == null)
+            {
+                //Blackboard.lista_unidades_IA.Remove(u);
+                continue;
+            }
+
             u.haMovido = false;
             u.haAtacado = false;
         }
