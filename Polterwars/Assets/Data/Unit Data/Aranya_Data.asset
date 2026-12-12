@@ -12,6 +12,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 325d46c8731ecb440b6087feb2c03105, type: 3}
   m_Name: Aranya_Data
   m_EditorClassIdentifier: Assembly-CSharp::UnitData
+  perfilAvance:
+    pesoTerreno: 0.3
+    pesoEnemigos: 0.4
+    pesoAliados: 0
+    pesoDiferenciaPeligro: 0
+    pesoTension: 0
+    pesoFabricasEnemigas: 0
+    pesoFabricasAliadas: 0
+    pesoRefineriasLibres: -0.5
+    pesoRefineriasEnemigas: -0.4
+    pesoRefineriasAliadas: 0
+    pesoBraseroEnemigo: 0
+    pesoBraseroAliado: 0
+  perfilHuida:
+    pesoTerreno: 0.2
+    pesoEnemigos: 0.75
+    pesoAliados: 0
+    pesoDiferenciaPeligro: 0.45
+    pesoTension: 0
+    pesoFabricasEnemigas: 0
+    pesoFabricasAliadas: -0.3
+    pesoRefineriasLibres: 0
+    pesoRefineriasEnemigas: 0
+    pesoRefineriasAliadas: 0
+    pesoBraseroEnemigo: 0
+    pesoBraseroAliado: 0
   tipo: 3
   imagen: {fileID: -5497404683039575341, guid: c273da42b75e78b4e89fd26e1676cede, type: 3}
   puntos_movimiento: 6

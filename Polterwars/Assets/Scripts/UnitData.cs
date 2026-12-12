@@ -18,6 +18,21 @@ public class UnitData : ScriptableObject
         public int cantidad;
     }
 
+    [Header("Comportamiento Táctico (IA)")]
+    public PerfilTactico perfilAvance = new PerfilTactico
+    {
+        pesoTerreno = 0.4f,
+        pesoEnemigos = 0.7f,
+        pesoRefineriasLibres = -0.3f
+    };
+
+    public PerfilTactico perfilHuida = new PerfilTactico
+    {
+        pesoTerreno = 0.25f,
+        pesoEnemigos = 0.7f,
+        pesoDiferenciaPeligro = 0.3f
+    };
+
 
     public UnitType tipo;
     public Sprite imagen;
