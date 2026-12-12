@@ -15,11 +15,11 @@ public class IAGeneral_Behaviour_Tree : Task // raiz
     {
         foreach (Task c in hijos)
         {
-            if (!c.run())
-                return false;
+            if (c.run())
+                return true;
         }
 
-        return true;
+        return false;
     }
 }
 
@@ -141,15 +141,17 @@ public class General_BuscarRefinerias : Task
         if (mejorRefineria == null)
             return false;
 
-        OrdenUnidad orden = new OrdenUnidad
+        /*OrdenUnidad orden = new OrdenUnidad
         {
             tipo = TipoOrdenUnidad.IrAObjetivo,
             posicion_objetivo = new Vector2Int((int)mejorRefineria.transform.position.x, (int)mejorRefineria.transform.position.y),
             prioridad = 1,
             cancelablePorDefensa = true
-        };
+        };*/
 
-        Blackboard.EscribirBlackboard("objetivo", orden);
+
+
+        Blackboard.EscribirBlackboard("objetivo_individual",  new Vector2Int((int)mejorRefineria.transform.position.x, (int)mejorRefineria.transform.position.y));
         return true;
     }
 
@@ -196,32 +198,106 @@ public class General_GestionProduccion : Task
     }
 }
 
+public class General_SeNecesitaFabrica : Task
+{
+    public override void add_hijos()
+    {
+        hijos.Add(new General_SeNecesitaUnidad());
+        hijos.Add(new General_ConstruirFabrica());
+    }
+
+    public override bool run()
+    {
+        foreach (Task c in hijos)
+        {
+            if (c.run())
+                return true;
+        }
+
+        return false; // Ninguno pudo ejecutarse
+    }
+}
 
 public class General_ConstruirFabrica : Task
 {
+    private const int RADIO_BUSQUEDA = 5;
+    private const int MAX_INTENTOS_ALEATORIOS = 25;
+
     public override bool run()
     {
-        if (Blackboard.gestor_fabricas == null)
+        if (Blackboard.gestor_fabricas == null || Blackboard.grid_manager == null)
             return false;
 
         List<TipoFabrica> fabricasDeseadas = ObtenerPrioridadesFabricas(Blackboard.estado_actual);
 
         foreach (TipoFabrica tipoFabrica in fabricasDeseadas)
         {
-            if (!TieneFabricaPropia(tipoFabrica))
-            {
-                Vector2Int tileObjetivo = ElegirTileParaFabrica(tipoFabrica);
-                bool construida = Blackboard.gestor_fabricas.ConstruirFabrica(tipoFabrica, tileObjetivo, TurnType.AI);
+            if (TieneFabricaPropia(tipoFabrica))
+                continue;
 
-                if (construida)
-                {
-                    Debug.Log($"IA construyó fábrica: {tipoFabrica} en {tileObjetivo}");
-                    return true;
-                }
+            if (!TryBuscarTileValidaAlrededorBrasero(out Vector2Int tileObjetivo))
+                continue;
+
+            bool construida = Blackboard.gestor_fabricas.ConstruirFabrica(tipoFabrica, tileObjetivo, TurnType.AI);
+
+            if (construida)
+            {
+                Debug.Log($"IA construyó fábrica: {tipoFabrica} en {tileObjetivo}");
+                Blackboard.current_IA_turns--;
+                new General_CrearUnidad().run(); //intento crear otra unidad
+                return true;
             }
         }
 
         return false;
+    }
+
+    private bool TryBuscarTileValidaAlrededorBrasero(out Vector2Int tileCoords)
+    {
+        tileCoords = default;
+
+        if (Blackboard.brasero_IA == null)
+            return false;
+
+        Vector2Int centro = Blackboard.brasero_IA;
+        HashSet<Vector2Int> probadas = new HashSet<Vector2Int>();
+
+        for (int i = 0; i < MAX_INTENTOS_ALEATORIOS; i++)
+        {
+            int dx = Random.Range(-RADIO_BUSQUEDA, RADIO_BUSQUEDA + 1);
+            int dy = Random.Range(-RADIO_BUSQUEDA, RADIO_BUSQUEDA + 1);
+
+            if (dx == 0 && dy == 0)
+                continue;
+
+            Vector2Int candidata = new Vector2Int(centro.x + dx, centro.y + dy);
+            if (!probadas.Add(candidata))
+                continue;
+
+            // Si Blackboard.grid_manager.GetTile acepta Vector2, pásale (Vector2)candidata
+            Tile tile = Blackboard.grid_manager.GetTile(candidata);
+            if (EsTileValidaParaFabrica(tile))
+            {
+                tileCoords = candidata;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool EsTileValidaParaFabrica(Tile tile)
+    {
+        if (tile == null || tile.taken)
+            return false;
+
+        if (Blackboard.influence_map != null && Blackboard.influence_map.GetAIVisibility(tile) <= 0f)
+            return false;
+
+        if (tile.terrainType == TerrainType.Gotera || tile.terrainType == TerrainType.Caja)
+            return false;
+
+        return true;
     }
 
     private List<TipoFabrica> ObtenerPrioridadesFabricas(Estados_IAGeneral estado)
@@ -258,11 +334,93 @@ public class General_ConstruirFabrica : Task
 
         return false;
     }
+}
 
-    private Vector2Int ElegirTileParaFabrica(TipoFabrica tipo)
+
+public class General_SeNecesitaUnidad : Task
+{
+    public override bool run()
     {
-        // De momento un tile fijo de prueba; luego puedes buscar una casilla libre cerca del brasero/base
-        return new Vector2Int(7, 5);
+        if (Blackboard.gestor_fabricas == null ||
+            Blackboard.gestor_fabricas.fabricas == null ||
+            Blackboard.gestor_unidades == null)
+        {
+            Debug.Log("ein?");
+            return false;
+        }
+
+        List<UnitType> prioridades = ObtenerPrioridadesUnidades(Blackboard.estado_actual);
+
+        foreach (UnitType tipoDeseado in prioridades)
+        {
+            if (!SePuedeFabricarUnidad(tipoDeseado))
+            {
+                Blackboard.EscribirBlackboard("accion_global", tipoDeseado);
+                Debug.Log("Escrito en Blackboard (dentro de if)");
+                return false;
+            }
+
+            Blackboard.EscribirBlackboard("accion_global", tipoDeseado);
+            Debug.Log("Escrito en Blackboard (fuera de if)");
+            return true;
+        }
+
+        if (SePuedeFabricarUnidad(UnitType.Peon))
+        {
+            Blackboard.EscribirBlackboard("accion_global", UnitType.Peon);
+            return true;
+        }
+
+        Debug.Log("Final de funcion. No se ha escrito nada");
+        return false;
+
+    }
+
+    private bool SePuedeFabricarUnidad(UnitType tipoUnidad)
+    {
+        if (!TieneFabricaCompatible(tipoUnidad))
+            return false;
+
+        return Blackboard.gestor_unidades.PuedeFabricarUnidad(tipoUnidad, TurnType.AI);
+    }
+
+    private bool TieneFabricaCompatible(UnitType tipoUnidad)
+    {
+        foreach (Fabrica fabrica in Blackboard.gestor_fabricas.fabricas)
+        {
+            if (fabrica == null || fabrica.owner != TurnType.AI)
+                continue;
+
+            FabricaData datos = fabrica.ObtenerDatos();
+            if (datos == null || datos.unidades_fabricables == null)
+                continue;
+
+            for (int i = 0; i < datos.unidades_fabricables.Length; i++)
+            {
+                if (datos.unidades_fabricables[i] == tipoUnidad)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private List<UnitType> ObtenerPrioridadesUnidades(Estados_IAGeneral estado)
+    {
+        switch (estado)
+        {
+            case Estados_IAGeneral.Economia:
+                return new List<UnitType> { UnitType.Aranya, UnitType.Explorador };
+
+            case Estados_IAGeneral.Ataque:
+                return new List<UnitType> { UnitType.Vudu, UnitType.Oso, UnitType.Bailarina, UnitType.Mono };
+
+            case Estados_IAGeneral.Defensa:
+                return new List<UnitType> { UnitType.Oso, UnitType.Mono, UnitType.Bailarina };
+
+            default:
+                return new List<UnitType> { UnitType.Peon };
+        }
     }
 }
 
@@ -276,14 +434,23 @@ public class General_CrearUnidad : Task
         {
             return false;
         }
+        
+        UnitType u;
+        Blackboard.TryLeerBlackboard("crear_unidad", out u);
+        if (IntentarCrearEnFabricaCompatible(u)){
+            Blackboard.current_IA_turns--;
+            return true;
+        }
 
         List<UnitType> prioridades = ObtenerPrioridadesUnidades(Blackboard.estado_actual);
 
         // 1. Intentar crear según la prioridad del estado actual
         foreach (UnitType tipoDeseado in prioridades)
         {
-            if (IntentarCrearEnFabricaCompatible(tipoDeseado))
+            if (IntentarCrearEnFabricaCompatible(tipoDeseado)){
+                Blackboard.current_IA_turns--;
                 return true;
+            }
         }
 
         // 2. Fallback: intentar crear un Peon si ninguna de las anteriores pudo hacerse
@@ -322,15 +489,15 @@ public class General_CrearUnidad : Task
             if (!ContieneUnidad(datos.unidades_fabricables, tipoUnidad))
                 continue;
 
-            // Si tienes un método para comprobar materiales/coste antes, puedes llamarlo aquí:
-            // if (!Blackboard.mat_manager.TieneCosteParaUnidad(tipoUnidad, TurnType.AI)) continue;
 
             Vector2Int posicionSpawn = fabrica.posicion + new Vector2Int(1, 0);
-            bool creada = Blackboard.gestor_unidades.CrearUnidad(tipoUnidad, posicionSpawn, TurnType.AI);
+            bool puede_crear = Blackboard.gestor_unidades.PuedeFabricarUnidad(tipoUnidad, TurnType.AI);
 
-            if (creada)
+            if (puede_crear)
             {
+                Blackboard.lista_unidades_IA.Add(Blackboard.gestor_unidades.CrearUnidad(tipoUnidad, posicionSpawn, TurnType.AI));
                 Debug.Log($"IA creó {tipoUnidad} desde {fabrica.name} en {posicionSpawn}");
+                
                 return true;
             }
         }
@@ -381,7 +548,7 @@ public class General_PonerBraseroObjetivo : Task
     {
         Debug.Log("Atacad brasero");
         Blackboard.PonerEstado(Estados_IAGeneral.Ataque);
-        Blackboard.EscribirBlackboard("objetivo", new Vector2Int(0,0)); //de momento el brasero enemigo esta en el 0,0, luego habra que cambiarlo a donde toque
+        Blackboard.EscribirBlackboard("objetivo_general", Blackboard.brasero_IA); //de momento el brasero enemigo esta en el 0,0, luego habra que cambiarlo a donde toque
         return true;
     }
 }
@@ -415,7 +582,7 @@ public class General_ComprobarEstadoBrasero : Task //Raiz de DEFENSA
 {
     public override void add_hijos()
     {
-        hijos.Add(new General_CrearUnidad()); //si nos estan atacando, intentar crear unidades de ataque
+        hijos.Add(new General_SeNecesitaUnidad()); //si nos estan atacando, intentar crear unidades de ataque
         hijos.Add(new General_VolverABrasero());
     }
 
@@ -449,7 +616,7 @@ public class General_VolverABrasero : Task
     public override bool run()
     {
         Debug.Log("Defended brasero");
-        Blackboard.EscribirBlackboard("objetivo", new Vector2Int(30,20)); //de momento el brasero enemigo esta en el 30,20, luego habra que cambiarlo a donde toque
+        Blackboard.EscribirBlackboard("objetivo_general", Blackboard.brasero_IA); //de momento el brasero enemigo esta en el 30,20, luego habra que cambiarlo a donde toque
         return true;
     }
 }

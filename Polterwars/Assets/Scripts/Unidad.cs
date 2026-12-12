@@ -70,6 +70,7 @@ public class Unidad : MonoBehaviour
 
     private void Start() {
         controlador = FindObjectOfType<ControladorMovimiento>();
+        print(controlador);
         gridManager = FindObjectOfType<GridManager>();
 
     }

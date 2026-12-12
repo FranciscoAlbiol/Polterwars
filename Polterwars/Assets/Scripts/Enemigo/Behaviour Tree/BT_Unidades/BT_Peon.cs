@@ -139,7 +139,9 @@ public class Peon_Huir : Task
         if (camino == null || camino.Count < 2)
             return false;
 
-        Vector2Int destino = unidad.Posicion;
+        List<Vector2Int> caminoMovimiento = new List<Vector2Int>();
+        caminoMovimiento.Add(unidad.Posicion);
+
         int pmRestantes = unidad.PuntosMovimiento;
         UnitData datos = unidad.ObtenerDatos();
 
@@ -157,15 +159,16 @@ public class Peon_Huir : Task
                 break;
 
             pmRestantes -= costePaso;
-            destino = casilla;
+            caminoMovimiento.Add(casilla);
         }
 
-        if (destino == unidad.Posicion)
+        if (caminoMovimiento.Count <= 1)
             return false;
 
-        Debug.Log("PEÓN: Huyendo hacia el brasero: " + destino);
+        Debug.Log("Mono: Huyendo hacia el brasero: " +
+            caminoMovimiento[caminoMovimiento.Count - 1]);
 
-        unidad.MoverA(destino);
+        unidad.MoverA(caminoMovimiento);
 
         return true;
     }
@@ -234,7 +237,9 @@ public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
         if (camino == null || camino.Count < 2)
             return true;
 
-        Vector2Int destino = unidad.Posicion;
+        List<Vector2Int> caminoMovimiento = new List<Vector2Int>();
+        caminoMovimiento.Add(unidad.Posicion);
+
         int pmRestantes = unidad.PuntosMovimiento;
         UnitData datos = unidad.ObtenerDatos();
 
@@ -252,15 +257,16 @@ public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
                 break;
 
             pmRestantes -= costePaso;
-            destino = casilla;
+            caminoMovimiento.Add(casilla);
         }
 
-        if (destino == unidad.Posicion)
+        if (caminoMovimiento.Count <= 1)
             return true;
 
-        Debug.Log("Tropa avanza hacia el brasero: " + destino);
+        Debug.Log("Bailarina avanzando hacia el brasero: " +
+            caminoMovimiento[caminoMovimiento.Count - 1]);
 
-        unidad.MoverA(destino);
+        unidad.MoverA(caminoMovimiento);
 
         return true;
 
