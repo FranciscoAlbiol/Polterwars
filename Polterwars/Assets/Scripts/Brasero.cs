@@ -35,7 +35,7 @@ public class Brasero : MonoBehaviour
         fabrica_brasero = Instantiate(prefabFabrica);
         fabrica_brasero.Configurar(TipoFabrica.Brasero, equipo, posicion);
 
-        setRadioAtaque();
+        //setRadioAtaque();
     }
 
     public void PerderVida(int vida_quitada) {
