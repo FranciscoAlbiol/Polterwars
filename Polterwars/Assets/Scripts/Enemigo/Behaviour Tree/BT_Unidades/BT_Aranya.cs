@@ -102,15 +102,15 @@ public class Aranya_Huir : Task
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioAccion = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            unidad.PuntosMovimiento
-        );
+        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
+        //     gridDatos,
+        //     unidad.Posicion,
+        //     unidad,
+        //     unidad.PuntosMovimiento
+        // );
 
-        if (radioAccion == null)
-            return false;
+        // if (radioAccion == null)
+        //     return false;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -149,9 +149,6 @@ public class Aranya_Huir : Task
 
         if (caminoMovimiento.Count <= 1)
             return false;
-
-        Debug.Log("ARAÑA: Huyendo hacia el brasero: " +
-            caminoMovimiento[caminoMovimiento.Count - 1]);
 
         unidad.MoverA(caminoMovimiento);
 

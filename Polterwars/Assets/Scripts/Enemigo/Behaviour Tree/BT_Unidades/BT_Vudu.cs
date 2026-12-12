@@ -10,6 +10,7 @@ public class Vudu_Behaviour_Tree : Task // raiz
         hijos.Add(new Vudu_ElegirAtacar());
         hijos.Add(new Vudu_ElegirPrioridad());
     }
+    
     public override bool run()
     {
         foreach (Task c in hijos)

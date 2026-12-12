@@ -7,21 +7,33 @@ public class Explorador_Behaviour_Tree : Task // raiz
     public override void add_hijos()
     {
         // El orden IMPORTA: Se hará primero la de arriba, último la de abajo, etc.
+        hijos.Add(new Explorador_ElegirAtacar());
         hijos.Add(new Explorador_ElegirPrioridad());
-        hijos.Add(new Explorador_AvanzarNiebla());
-    hijos.Add(new Explorador_ElegirAtacar());
     }
 
-    public override bool run() // Lo he cambiado a una secuencia -> Decide a dónde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
-    {                          // Ya veremos si es mejor invertir el orden, igual sí lo es. Una secuencia sigue hasta que uno da false, si se añaden más hijos pues sigue hasta que o se quede sin hijos o uno de false.
+    public override bool run()
+    {
         foreach (Task c in hijos)
         {
-            if (!c.run())
-                return false;
+            if (c.run())
+            {
+                return true;
+            }
         }
 
-        return true;
+        return false;
     }
+
+    // public override bool run() // Lo he cambiado a una secuencia -> Decide a dónde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
+    // {                          // Ya veremos si es mejor invertir el orden, igual sí lo es. Una secuencia sigue hasta que uno da false, si se añaden más hijos pues sigue hasta que o se quede sin hijos o uno de false.
+    //     foreach (Task c in hijos)
+    //     {
+    //         if (!c.run())
+    //             return false;
+    //     }
+
+    //     return true;
+    // }
 }
 
 public class Explorador_ElegirPrioridad : Task
@@ -88,13 +100,74 @@ public class Explorador_ComprobarVidaBaja : Task //Comprueba si su vida es igual
     }
 }
 
-public class Explorador_Huir : Task //...Huye.
+public class Explorador_Huir : Task
 {
+    // Posición del brasero al que quiere huir
+    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(30, 20);
+
     public override bool run()
     {
-        // Esta parte me va a dar pesadillas. Pero aún no. Aún no.
 
-        return false;
+        if (unidad == null)
+            return false;
+
+        if (unidad.Posicion == posicionBraseroEnemigo)
+            return true;
+
+        ControladorMovimiento controlador = unidad.controlador;
+        GridDatos gridDatos = controlador.ObtenerDatosGrid();
+
+        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
+        //     gridDatos,
+        //     unidad.Posicion,
+        //     unidad,
+        //     unidad.PuntosMovimiento
+        // );
+
+        // if (radioAccion == null)
+        //     return false;
+
+        List<Vector2Int> camino = AStar.CalcularCamino(
+            gridDatos,
+            unidad.Posicion,
+            posicionBraseroEnemigo,
+            unidad,
+            CriterioTactico.EvitarEnemigos,
+            controlador.influenceMapManager
+        );
+
+        if (camino == null || camino.Count < 2)
+            return false;
+
+        List<Vector2Int> caminoMovimiento = new List<Vector2Int>();
+        caminoMovimiento.Add(unidad.Posicion);
+
+        int pmRestantes = unidad.PuntosMovimiento;
+        UnitData datos = unidad.ObtenerDatos();
+
+        foreach (Vector2Int casilla in camino)
+        {
+            if (casilla == unidad.Posicion)
+                continue;
+
+            NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
+            if (nodo == null || nodo.Ocupado)
+                break;
+
+            int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
+            if (costePaso < 0 || costePaso > pmRestantes)
+                break;
+
+            pmRestantes -= costePaso;
+            caminoMovimiento.Add(casilla);
+        }
+
+        if (caminoMovimiento.Count <= 1)
+            return false;
+
+        unidad.MoverA(caminoMovimiento);
+
+        return true;
     }
 }
 
@@ -118,7 +191,6 @@ public class Explorador_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA G
 //------------------------------
 
 
-
 //------------------------------
 // EXPLORAR NIEBLA DE GUERRA
 //------------------------------
@@ -135,21 +207,21 @@ public class Explorador_AvanzarNiebla : Task
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        // Buscamos la casilla con niebla más cercana 
+        // Buscamos la casilla con niebla más cercana
         Vector2Int objetivoExploracion = BuscarCasillaNieblaMasCercana(unidad.Posicion);
 
         if (unidad.Posicion == objetivoExploracion)
             return true;
 
-        RadioAccion radioAccion = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            unidad.PuntosMovimiento
-        );
+        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
+        //     gridDatos,
+        //     unidad.Posicion,
+        //     unidad,
+        //     unidad.PuntosMovimiento
+        // );
 
-        if (radioAccion == null)
-            return true;
+        // if (radioAccion == null)
+        //     return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -163,26 +235,34 @@ public class Explorador_AvanzarNiebla : Task
         if (camino == null || camino.Count < 2)
             return true;
 
-        Vector2Int destino = unidad.Posicion;
+        List<Vector2Int> caminoMovimiento = new List<Vector2Int>();
+        caminoMovimiento.Add(unidad.Posicion);
+
+        int pmRestantes = unidad.PuntosMovimiento;
+        UnitData datos = unidad.ObtenerDatos();
 
         foreach (Vector2Int casilla in camino)
         {
             if (casilla == unidad.Posicion)
                 continue;
 
-            if (!radioAccion.EsAlcanzable(casilla))
+            NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
+            if (nodo == null || nodo.Ocupado)
                 break;
 
-            destino = casilla;
+            int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
+            if (costePaso < 0 || costePaso > pmRestantes)
+                break;
+
+            pmRestantes -= costePaso;
+            caminoMovimiento.Add(casilla);
         }
 
-        if (destino == unidad.Posicion)
+        if (caminoMovimiento.Count <= 1)
             return true;
 
-        Debug.Log("Explorador avanza hacia zona con niebla: " + destino + " (Objetivo: " + objetivoExploracion + ")");
-
-        unidad.MoverA(destino);
-
+        Debug.Log("Explorador avanza hacia zona con niebla: " + objetivoExploracion);
+        unidad.MoverA(caminoMovimiento);
         return true;
 
         //Está todo puesto a true porque si este bicho devuelve false entonces nunca hará la comprobación de ataque después. Solo da false si unidad es null.
@@ -256,21 +336,42 @@ public class Explorador_AvanzarNiebla : Task
 public class Explorador_Atacar : Task
 {
     public Unidad unidad_atacada = null;
+    public Fabrica fabrica_atacada = null;
 
     public override bool run()
     {
-        if (unidad == null || unidad_atacada == null)
+        if (unidad == null)
+            return false;
+
+        int ataque_unidad = unidad.ObtenerAtaque();
+
+        if (unidad_atacada != null)
         {
-            Debug.LogError("No hay unidad para atacar");
+            Debug.Log("Explorador ataca a: " + unidad_atacada.ObtenerDatos().tipo);
+
+            // Guardamos el tipo antes de aplicar el daño.
+            bool esVudu = unidad_atacada.ObtenerTipo() == UnitType.Vudu;
+
+            unidad_atacada.PerderVida(ataque_unidad);
+
+            // Se conserva la represalia contra los Vudús.
+            if (esVudu && unidad != null)
+                unidad.PerderVida(ataque_unidad);
+        }
+        else if (fabrica_atacada != null)
+        {
+            Debug.Log("Explorador ataca a una fábrica.");
+            fabrica_atacada.PerderVida(ataque_unidad);
+        }
+        else
+        {
+            Debug.LogError("No hay ningún objetivo para atacar.");
             return false;
         }
 
-        Debug.Log(unidad_atacada.ObtenerDatos().tipo);
-        int ataque_unidad = unidad.ObtenerAtaque();
-        unidad_atacada.PerderVida(ataque_unidad);
-        if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque_unidad);
-       
         unidad_atacada = null;
+        fabrica_atacada = null;
+
         return true;
     }
 }
@@ -286,41 +387,90 @@ public class Explorador_ComprobarEnemigosRango : Task
 
     public override bool run()
     {
-        if (unidad == null || GameManager.gameManager == null || GameManager.gameManager.lista_unidades_jugador == null)
+        if (unidad == null || nodoAtacar == null)
             return false;
 
-        int alcance_atacante = unidad.ObtenerAlcance();
-        ControladorMovimiento controlador = unidad.controlador;
-        GridDatos gridDatos = controlador.ObtenerDatosGrid();
+        int alcance = unidad.ObtenerAlcance();
 
-        RadioAccion radio_ataque = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            alcance_atacante
-        );
+        // Limpiamos los objetivos anteriores.
+        nodoAtacar.unidad_atacada = null;
+        nodoAtacar.fabrica_atacada = null;
 
-        if (radio_ataque == null)
-            return false;
+        // --------------------------------------------------
+        // 1. COMPROBAR UNIDADES ENEMIGAS
+        // --------------------------------------------------
 
-        foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
+        if (GameManager.gameManager != null &&
+            GameManager.gameManager.lista_unidades_jugador != null)
         {
-            if (u != null && radio_ataque.EsAlcanzable(u.Posicion))
+            foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
             {
-                SetUnidadAtacada(u);
+                if (u == null || u.owner == unidad.owner)
+                    continue;
+
+                int distancia =
+                    Mathf.Abs(unidad.Posicion.x - u.Posicion.x) +
+                    Mathf.Abs(unidad.Posicion.y - u.Posicion.y);
+
+                if (distancia <= alcance)
+                {
+                    nodoAtacar.unidad_atacada = u;
+                    return true;
+                }
+            }
+        }
+
+        GridManager gridManager = Object.FindFirstObjectByType<GridManager>();
+
+        if (gridManager == null)
+            return false;
+
+        // --------------------------------------------------
+        // 2. COMPROBAR FÁBRICAS ENEMIGAS
+        // --------------------------------------------------
+
+        if (gridManager.fabricas != null)
+        {
+            foreach (Fabrica f in gridManager.fabricas)
+            {
+                if (f == null || f.owner == unidad.owner)
+                    continue;
+
+                int distancia =
+                    Mathf.Abs(unidad.Posicion.x - f.posicion.x) +
+                    Mathf.Abs(unidad.Posicion.y - f.posicion.y);
+
+                if (distancia <= alcance)
+                {
+                    nodoAtacar.fabrica_atacada = f;
+                    return true;
+                }
+            }
+        }
+
+        // --------------------------------------------------
+        // 3. COMPROBAR BRASERO ENEMIGO
+        // --------------------------------------------------
+
+        Brasero braseroEnemigo = unidad.owner == TurnType.AI
+            ? gridManager.brasero_jugador
+            : gridManager.brasero_IA;
+
+        if (braseroEnemigo != null &&
+            braseroEnemigo.FabricaBrasero != null)
+        {
+            int distancia =
+                Mathf.Abs(unidad.Posicion.x - braseroEnemigo.posicion.x) +
+                Mathf.Abs(unidad.Posicion.y - braseroEnemigo.posicion.y);
+
+            if (distancia <= alcance)
+            {
+                nodoAtacar.fabrica_atacada = braseroEnemigo.FabricaBrasero;
                 return true;
             }
         }
 
-        return false; // no habia unidades en rango
-    }
-
-    private void SetUnidadAtacada(Unidad u)
-    {
-        if (nodoAtacar != null)
-        {
-            nodoAtacar.unidad_atacada = u;
-        }
+        return false;
     }
 }
 

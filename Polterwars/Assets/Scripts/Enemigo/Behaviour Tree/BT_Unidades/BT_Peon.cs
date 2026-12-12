@@ -215,15 +215,15 @@ public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioAccion = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            unidad.PuntosMovimiento
-        );
+        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
+        //     gridDatos,
+        //     unidad.Posicion,
+        //     unidad,
+        //     unidad.PuntosMovimiento
+        // );
 
-        if (radioAccion == null)
-            return true;
+        // if (radioAccion == null)
+        //     return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -262,9 +262,6 @@ public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
 
         if (caminoMovimiento.Count <= 1)
             return true;
-
-        Debug.Log("Bailarina avanzando hacia el brasero: " +
-            caminoMovimiento[caminoMovimiento.Count - 1]);
 
         unidad.MoverA(caminoMovimiento);
 
