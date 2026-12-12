@@ -31,7 +31,6 @@ public class MonoC_ElegirPrioridad : Task
         // El orden IMPORTA: de mayor a menor prioridad.
         hijos.Add(new MonoC_ElegirHuir());
         hijos.Add(new MonoC_EjecutarOrdenIA());
-        hijos.Add(new MonoC_ElegirAtacar());
         hijos.Add(new MonoC_AvanzarBrasero());
     }
 
@@ -203,15 +202,23 @@ public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero se
             return true;
 
         Vector2Int destino = unidad.Posicion;
+        int pmRestantes = unidad.PuntosMovimiento;
+        UnitData datos = unidad.ObtenerDatos();
 
         foreach (Vector2Int casilla in camino)
         {
             if (casilla == unidad.Posicion)
                 continue;
 
-            if (!radioAccion.EsAlcanzable(casilla))
+            NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
+            if (nodo == null || nodo.Ocupado)
                 break;
 
+            int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
+            if (costePaso < 0 || costePaso > pmRestantes)
+                break;
+
+            pmRestantes -= costePaso;
             destino = casilla;
         }
 
