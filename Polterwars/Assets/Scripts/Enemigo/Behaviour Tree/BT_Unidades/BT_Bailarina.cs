@@ -1,6 +1,5 @@
 ﻿using UnityEngine;
 using System.Collections.Generic;
-using static Bailarina_Atacar;
 
 
 public class Bailarina_Behaviour_Tree : Task //raiz
@@ -8,20 +7,33 @@ public class Bailarina_Behaviour_Tree : Task //raiz
     public override void add_hijos()
     {
         // El orden IMPORTA: Se har� primero la de arriba, �ltimo la de abajo, etc.
-        hijos.Add(new Bailarina_ElegirPrioridad());
         hijos.Add(new Bailarina_ElegirAtacar());
+        hijos.Add(new Bailarina_ElegirPrioridad());
     }
 
-    public override bool run() // Lo he cambiado a una secuencia -> Decide a d�nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
-    {                          // Ya veremos si es mejor invertir el orden, igual s� lo es. Una secuencia sigue hasta que uno da false, si se a�aden m�s hijos pues sigue hasta que o se quede sin hijos o uno de false.
+    public override bool run()
+    {
         foreach (Task c in hijos)
         {
-            if (!c.run())
-                return false;
+            if (c.run())
+            {
+                return true;
+            }
         }
 
-        return true;
+        return false;
     }
+
+    // public override bool run() // Lo he cambiado a una secuencia -> Decide a d�nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
+    // {                          // Ya veremos si es mejor invertir el orden, igual s� lo es. Una secuencia sigue hasta que uno da false, si se a�aden m�s hijos pues sigue hasta que o se quede sin hijos o uno de false.
+    //     foreach (Task c in hijos)
+    //     {
+    //         if (!c.run())
+    //             return false;
+    //     }
+
+    //     return true;
+    // }
 }
 
 public class Bailarina_ElegirPrioridad : Task
@@ -105,15 +117,15 @@ public class Bailarina_Huir : Task //...Huye.
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioAccion = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            unidad.PuntosMovimiento
-        );
+        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
+        //     gridDatos,
+        //     unidad.Posicion,
+        //     unidad,
+        //     unidad.PuntosMovimiento
+        // );
 
-        if (radioAccion == null)
-            return false;
+        // if (radioAccion == null)
+        //     return false;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -153,7 +165,7 @@ public class Bailarina_Huir : Task //...Huye.
         if (caminoMovimiento.Count <= 1)
             return false;
 
-        Debug.Log("Mono: Huyendo hacia el brasero: " +
+        Debug.Log("Bailarina: Huyendo hacia el brasero: " +
             caminoMovimiento[caminoMovimiento.Count - 1]);
 
         unidad.MoverA(caminoMovimiento);
@@ -167,11 +179,14 @@ public class Bailarina_Huir : Task //...Huye.
 // CUMPLIR �RDENES DELA IA GENERAL
 //------------------------------
 
-public class Bailarina_EjecutarOrdenIA : Task //Devuelve false hasta que tengamos ia general.
+public class Bailarina_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General y, si existe, la ejecuta.
 {
     public override bool run()
     {
-        return false; //grillos
+        Task tarea_IA_general;
+        Blackboard.TryLeerBlackboard("objetivo_bailarina", out tarea_IA_general);
+        if (tarea_IA_general != null) return tarea_IA_general.run();
+        return false;
     }
 }
 
@@ -194,15 +209,15 @@ public class Bailarina_AvanzarBrasero : Task //Por ahora he puesto que el braser
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioAccion = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            unidad.PuntosMovimiento
-        );
+        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
+        //     gridDatos,
+        //     unidad.Posicion,
+        //     unidad,
+        //     unidad.PuntosMovimiento
+        // );
 
-        if (radioAccion == null)
-            return true;
+        // if (radioAccion == null)
+        //     return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -258,110 +273,166 @@ public class Bailarina_AvanzarBrasero : Task //Por ahora he puesto que el braser
 public class Bailarina_Atacar : Task
 {
     public Unidad unidad_atacada = null;
+    public Fabrica fabrica_atacada = null;
 
     public override bool run()
     {
+        Debug.Log("Bailarina: ¡Estoy atacando!");
 
-        Debug.Log("estoy atacando lmao");
-        if (unidad == null || unidad_atacada == null)
+        if (unidad == null)
+            return false;
+
+        int ataque_unidad = unidad.ObtenerAtaque();
+
+        if (unidad_atacada != null)
         {
-            Debug.LogError("No hay unidad para atacar");
+            Debug.Log(unidad_atacada.ObtenerDatos().tipo);
+
+            bool esVudu = unidad_atacada.ObtenerTipo() == UnitType.Vudu;
+
+            unidad_atacada.PerderVida(ataque_unidad);
+
+            // Conservamos la represalia contra los Vudús.
+            if (esVudu && unidad != null)
+                unidad.PerderVida(ataque_unidad);
+        }
+        else if (fabrica_atacada != null)
+        {
+            Debug.Log("Bailarina: Atacando una fábrica.");
+            fabrica_atacada.PerderVida(ataque_unidad);
+        }
+        else
+        {
+            Debug.LogError("No hay ningún objetivo para atacar.");
             return false;
         }
 
-        Debug.Log(unidad_atacada.ObtenerDatos().tipo);
-        int ataque_unidad = unidad.ObtenerAtaque();
-        unidad_atacada.PerderVida(ataque_unidad);
-        if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque_unidad);
-       
-
         unidad_atacada = null;
+        fabrica_atacada = null;
+
         return true;
     }
+}
 
-    public class Bailarina_ComprobarEnemigosRango : Task
+public class Bailarina_ComprobarEnemigosRango : Task
+{
+    private Bailarina_Atacar nodoAtacar;
+
+    public Bailarina_ComprobarEnemigosRango(Bailarina_Atacar nodoAtacar)
     {
-        private Bailarina_Atacar nodoAtacar;
+        this.nodoAtacar = nodoAtacar;
+    }
 
-        public Bailarina_ComprobarEnemigosRango(Bailarina_Atacar nodoAtacar)
+    public override bool run()
+    {
+        if (unidad == null || nodoAtacar == null)
+            return false;
+
+        int alcance = unidad.ObtenerAlcance();
+
+        // Limpiamos los objetivos anteriores.
+        nodoAtacar.unidad_atacada = null;
+        nodoAtacar.fabrica_atacada = null;
+
+        // --------------------------------------------------
+        // 1. COMPROBAR UNIDADES ENEMIGAS
+        // --------------------------------------------------
+
+        if (GameManager.gameManager != null &&
+            GameManager.gameManager.lista_unidades_jugador != null)
         {
-            this.nodoAtacar = nodoAtacar;
-        }
-
-        public override bool run()
-        {
-            if (unidad == null || GameManager.gameManager == null || GameManager.gameManager.lista_unidades_jugador == null)
-                return false;
-
-            int alcance_atacante = unidad.ObtenerAlcance();
-            HashSet<Vector2Int> casillasEnRango = ObtenerRango(unidad.Posicion, alcance_atacante);
-
-            if (casillasEnRango.Count == 0)
-                return false;
-
             foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
             {
-                if (u != null && casillasEnRango.Contains(u.Posicion))
+                if (u == null || u.owner == unidad.owner)
+                    continue;
+
+                if (EstaEnRango(u.Posicion, unidad.Posicion, alcance))
                 {
-                    SetUnidadAtacada(u);
+                    nodoAtacar.unidad_atacada = u;
                     return true;
                 }
             }
-
-            return false;
         }
 
+        GridManager gridManager = Object.FindFirstObjectByType<GridManager>();
 
-        private HashSet<Vector2Int> ObtenerRango(Vector2Int origen, int alcance)
+        if (gridManager == null)
+            return false;
+
+        // --------------------------------------------------
+        // 2. COMPROBAR FÁBRICAS ENEMIGAS
+        // --------------------------------------------------
+
+        if (gridManager.fabricas != null)
         {
-            HashSet<Vector2Int> casillasValidas = new HashSet<Vector2Int>();
-
-            for (int x = -alcance; x <= alcance; x++)
+            foreach (Fabrica f in gridManager.fabricas)
             {
-                for (int y = -alcance; y <= alcance; y++)
-                {
-                    if (x == 0 && y == 0)
-                        continue;
+                if (f == null || f.owner == unidad.owner)
+                    continue;
 
-                    casillasValidas.Add(origen + new Vector2Int(x, y));
+                if (EstaEnRango(f.posicion, unidad.Posicion, alcance))
+                {
+                    nodoAtacar.fabrica_atacada = f;
+                    return true;
                 }
             }
-
-            return casillasValidas;
         }
 
-        private void SetUnidadAtacada(Unidad u)
+        // --------------------------------------------------
+        // 3. COMPROBAR BRASERO ENEMIGO
+        // --------------------------------------------------
+
+        Brasero braseroEnemigo = unidad.owner == TurnType.AI
+            ? gridManager.brasero_jugador
+            : gridManager.brasero_IA;
+
+        if (braseroEnemigo != null &&
+            braseroEnemigo.FabricaBrasero != null)
         {
-            if (nodoAtacar != null)
+            if (EstaEnRango(braseroEnemigo.posicion, unidad.Posicion, alcance))
             {
-                nodoAtacar.unidad_atacada = u;
+                nodoAtacar.fabrica_atacada = braseroEnemigo.FabricaBrasero;
+                return true;
             }
         }
+
+        return false;
     }
 
-    public class Bailarina_ElegirAtacar : Task
+    // Conservamos el rango cuadrado original de la bailarina.
+    private bool EstaEnRango(Vector2Int objetivo, Vector2Int origen, int alcance)
     {
-        private Bailarina_Atacar nodoAtacar;
+        int distanciaX = Mathf.Abs(objetivo.x - origen.x);
+        int distanciaY = Mathf.Abs(objetivo.y - origen.y);
 
-        public override void add_hijos()
+        return (distanciaX <= alcance &&
+                distanciaY <= alcance &&
+                (distanciaX != 0 || distanciaY != 0));
+    }
+}
+
+public class Bailarina_ElegirAtacar : Task
+{
+    private Bailarina_Atacar nodoAtacar;
+
+    public override void add_hijos()
+    {
+        nodoAtacar = new Bailarina_Atacar();
+        var comprobarEnemigos = new Bailarina_ComprobarEnemigosRango(nodoAtacar);
+
+        hijos.Add(comprobarEnemigos);
+        hijos.Add(nodoAtacar);
+    }
+
+    public override bool run() // SECUENCIA
+    {
+        foreach (Task c in hijos)
         {
-            nodoAtacar = new Bailarina_Atacar();
-            var comprobarEnemigos = new Bailarina_ComprobarEnemigosRango(nodoAtacar);
-
-            hijos.Add(comprobarEnemigos);
-            hijos.Add(nodoAtacar);
+            c.unidad = this.unidad;
+            if (!c.run())
+                return false;
         }
 
-        public override bool run() // SECUENCIA
-        {
-            foreach (Task c in hijos)
-            {
-                c.unidad = this.unidad;
-                if (!c.run())
-                    return false;
-            }
-
-            return true;
-        }
+        return true;
     }
 }

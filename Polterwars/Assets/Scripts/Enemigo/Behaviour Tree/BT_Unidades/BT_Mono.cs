@@ -7,20 +7,33 @@ public class MonoC_Behaviour_Tree : Task //raiz
     public override void add_hijos()
     {
         // El orden IMPORTA: Se hará primero la de arriba, último la de abajo, etc.
-        hijos.Add(new MonoC_ElegirPrioridad());
         hijos.Add(new MonoC_ElegirAtacar());
+        hijos.Add(new MonoC_ElegirPrioridad());
     }
 
-    public override bool run() // Lo he cambiado a una secuencia -> Decide a dónde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
-    {                          // Ya veremos si es mejor invertir el orden, igual sí lo es. Una secuencia sigue hasta que uno da false, si se añaden más hijos pues sigue hasta que o se quede sin hijos o uno de false.
+    public override bool run()
+    {
         foreach (Task c in hijos)
         {
-            if (!c.run())
-                return false;
+            if (c.run())
+            {
+                return true;
+            }
         }
 
-        return true;
+        return false;
     }
+
+    // public override bool run() // Lo he cambiado a una secuencia -> Decide a dónde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
+    // {                          // Ya veremos si es mejor invertir el orden, igual sí lo es. Una secuencia sigue hasta que uno da false, si se añaden más hijos pues sigue hasta que o se quede sin hijos o uno de false.
+    //     foreach (Task c in hijos)
+    //     {
+    //         if (!c.run())
+    //             return false;
+    //     }
+
+    //     return true;
+    // }
 
 }
 
@@ -100,15 +113,15 @@ public class MonoC_Huir : Task //...Huye.
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioAccion = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            unidad.PuntosMovimiento
-        );
+        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
+        //     gridDatos,
+        //     unidad.Posicion,
+        //     unidad,
+        //     unidad.PuntosMovimiento
+        // );
 
-        if (radioAccion == null)
-            return false;
+        // if (radioAccion == null)
+        //     return false;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -166,7 +179,10 @@ public class MonoC_EjecutarOrdenIA : Task //Devuelve false hasta que tengamos ia
 {
     public override bool run()
     {
-        return false; //grillos
+        Task tarea_IA_general;
+        Blackboard.TryLeerBlackboard("objetivo_mono", out tarea_IA_general);
+        if (tarea_IA_general != null) return tarea_IA_general.run();
+        return false;
     }
 }
 
@@ -190,15 +206,15 @@ public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero se
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioAccion = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            unidad.PuntosMovimiento
-        );
+        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
+        //     gridDatos,
+        //     unidad.Posicion,
+        //     unidad,
+        //     unidad.PuntosMovimiento
+        // );
 
-        if (radioAccion == null)
-            return true;
+        // if (radioAccion == null)
+        //     return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -238,9 +254,6 @@ public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero se
         if (caminoMovimiento.Count <= 1)
             return true;
 
-        Debug.Log("Bailarina avanzando hacia el brasero: " +
-            caminoMovimiento[caminoMovimiento.Count - 1]);
-
         unidad.MoverA(caminoMovimiento);
 
         return true;
@@ -255,46 +268,128 @@ public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero se
 
 //* Si tengo a alguien al lado, le ataco
 
-public class MonoC_Atacar : Task   //literalmente atacar
+public class MonoC_Atacar : Task
 {
-
-    public Unidad unidad_atacada = null;
-
     public List<Unidad> unidades_atacadas = new List<Unidad>();
+    public Fabrica fabrica_atacada = null;
 
     public override bool run()
     {
+        Debug.Log("MONO: ¡Voy a atacar!");
 
-        Debug.Log("Voy a atacar lmao");
-
-        if (unidad == null || unidades_atacadas == null || unidades_atacadas.Count == 0)
-        {
-            Debug.LogError("No hay unidades para atacar");
+        if (unidad == null)
             return false;
-        }
 
         int ataque_unidad = unidad.ObtenerAtaque();
-        unidad_atacada.PerderVida(ataque_unidad);
-        if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque_unidad);
-        
 
-        //huh?
-
+        // Atacar todas las unidades del cono
         foreach (Unidad u in unidades_atacadas)
         {
-            if (u != null)
-            {
-                Debug.Log(u.ObtenerDatos().tipo);
-                u.PerderVida(ataque_unidad);
-            }
+            if (u == null)
+                continue;
+
+            u.PerderVida(ataque_unidad);
+
+            // Represalia si ataca a un Vudú
+            if (u != null && u.ObtenerTipo() == UnitType.Vudu)
+                unidad.PerderVida(ataque_unidad);
         }
 
-
+        // Atacar fábrica o brasero
+        if (fabrica_atacada != null)
+        {
+            fabrica_atacada.PerderVida(ataque_unidad);
+        }
 
         unidades_atacadas.Clear();
+        fabrica_atacada = null;
+
         return true;
     }
 }
+
+// public class MonoC_ComprobarEnemigosRango : Task
+// {
+//     private MonoC_Atacar nodoAtacar;
+
+//     public MonoC_ComprobarEnemigosRango(MonoC_Atacar nodoAtacar)
+//     {
+//         this.nodoAtacar = nodoAtacar;
+//     }
+
+//     public override bool run()
+//     {
+//         if (unidad == null || GameManager.gameManager == null || GameManager.gameManager.lista_unidades_jugador == null)
+//             return false;
+
+//         int alcance_atacante = unidad.ObtenerAlcance();
+
+//         Vector2Int[] direcciones = {
+//             Vector2Int.up,
+//             Vector2Int.down,
+//             Vector2Int.left,
+//             Vector2Int.right
+//         };
+
+//         List<Unidad> mejoresObjetivos = new List<Unidad>();
+
+//         // Evaluamos las 4 direcciones y nos quedamos con el cono que golpee a más enemigos
+//         foreach (Vector2Int dir in direcciones)
+//         {
+//             HashSet<Vector2Int> radio_ataque = ObtenerRango(unidad.Posicion, alcance_atacante, dir);
+//             List<Unidad> objetivosEnDireccion = new List<Unidad>();
+
+//             foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
+//             {
+//                 if (u != null && radio_ataque.Contains(u.Posicion))
+//                 {
+//                     objetivosEnDireccion.Add(u);
+//                 }
+//             }
+
+//             if (objetivosEnDireccion.Count > mejoresObjetivos.Count)
+//             {
+//                 mejoresObjetivos = objetivosEnDireccion;
+//             }
+//         }
+
+//         if (mejoresObjetivos.Count > 0)
+//         {
+//             SetUnidadesAtacadas(mejoresObjetivos);
+//             return true;
+//         }
+
+//         return false; // no habia unidades en rango
+//     }
+
+//     private HashSet<Vector2Int> ObtenerRango(Vector2Int origen, int alcance, Vector2Int dir)
+//     {
+//         HashSet<Vector2Int> casillasValidas = new HashSet<Vector2Int>();
+//         Vector2Int perpendicular = new Vector2Int(dir.y, -dir.x);
+
+//         for (int distancia = 1; distancia <= alcance; distancia++)
+//         {
+//             int amplitud = distancia - 1;
+//             Vector2Int centroFila = origen + (dir * distancia);
+
+//             for (int lado = -amplitud; lado <= amplitud; lado++)
+//             {
+//                 Vector2Int pos = centroFila + (perpendicular * lado);
+//                 casillasValidas.Add(pos);
+//             }
+//         }
+
+//         return casillasValidas;
+//     }
+
+//     private void SetUnidadesAtacadas(List<Unidad> objetivos)
+//     {
+//         if (nodoAtacar != null)
+//         {
+//             nodoAtacar.unidades_atacadas = objetivos;
+//         }
+//     }
+// }
 
 public class MonoC_ComprobarEnemigosRango : Task
 {
@@ -307,75 +402,135 @@ public class MonoC_ComprobarEnemigosRango : Task
 
     public override bool run()
     {
-        if (unidad == null || GameManager.gameManager == null || GameManager.gameManager.lista_unidades_jugador == null)
+        if (unidad == null)
             return false;
 
-        int alcance_atacante = unidad.ObtenerAlcance();
+        int alcance = unidad.ObtenerAlcance();
 
-        Vector2Int[] direcciones = {
+        Vector2Int[] direcciones =
+        {
             Vector2Int.up,
             Vector2Int.down,
             Vector2Int.left,
             Vector2Int.right
         };
 
-        List<Unidad> mejoresObjetivos = new List<Unidad>();
+        GridManager gridManager =
+            UnityEngine.Object.FindObjectOfType<GridManager>();
 
-        // Evaluamos las 4 direcciones y nos quedamos con el cono que golpee a más enemigos
+        List<Unidad> mejoresObjetivos = new List<Unidad>();
+        Fabrica mejorFabrica = null;
+
+        int mejorPuntuacion = 0;
+
         foreach (Vector2Int dir in direcciones)
         {
-            HashSet<Vector2Int> radio_ataque = ObtenerRango(unidad.Posicion, alcance_atacante, dir);
+            HashSet<Vector2Int> radioAtaque =
+                ObtenerRango(unidad.Posicion, alcance, dir);
+
             List<Unidad> objetivosEnDireccion = new List<Unidad>();
 
-            foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
+            Fabrica fabricaEnDireccion = null;
+
+            // 1. Buscar unidades enemigas
+            if (GameManager.gameManager != null &&
+                GameManager.gameManager.lista_unidades_jugador != null)
             {
-                if (u != null && radio_ataque.Contains(u.Posicion))
+                foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
                 {
-                    objetivosEnDireccion.Add(u);
+                    if (u == null || u.owner == unidad.owner)
+                        continue;
+
+                    if (radioAtaque.Contains(u.Posicion))
+                    {
+                        objetivosEnDireccion.Add(u);
+                    }
                 }
             }
 
-            if (objetivosEnDireccion.Count > mejoresObjetivos.Count)
+            // 2. Buscar fábricas enemigas
+            if (gridManager != null && gridManager.fabricas != null)
             {
+                foreach (Fabrica f in gridManager.fabricas)
+                {
+                    if (f == null || f.owner == unidad.owner)
+                        continue;
+
+                    if (radioAtaque.Contains(f.posicion))
+                    {
+                        fabricaEnDireccion = f;
+                        break;
+                    }
+                }
+            }
+
+            // 3. Buscar el brasero enemigo
+            if (gridManager != null)
+            {
+                Brasero braseroEnemigo = unidad.owner == TurnType.AI
+                    ? gridManager.brasero_jugador
+                    : gridManager.brasero_IA;
+
+                if (braseroEnemigo != null &&
+                    braseroEnemigo.FabricaBrasero != null &&
+                    radioAtaque.Contains(braseroEnemigo.posicion))
+                {
+                    fabricaEnDireccion = braseroEnemigo.FabricaBrasero;
+                }
+            }
+
+            // Elegir la dirección con más objetivos
+            int puntuacion = objetivosEnDireccion.Count;
+
+            if (fabricaEnDireccion != null)
+                puntuacion++;
+
+            if (puntuacion > mejorPuntuacion)
+            {
+                mejorPuntuacion = puntuacion;
                 mejoresObjetivos = objetivosEnDireccion;
+                mejorFabrica = fabricaEnDireccion;
             }
         }
 
-        if (mejoresObjetivos.Count > 0)
+        if (mejorPuntuacion > 0)
         {
-            SetUnidadesAtacadas(mejoresObjetivos);
+            nodoAtacar.unidades_atacadas = mejoresObjetivos;
+            nodoAtacar.fabrica_atacada = mejorFabrica;
+
             return true;
         }
 
-        return false; // no habia unidades en rango
+        return false;
     }
 
-    private HashSet<Vector2Int> ObtenerRango(Vector2Int origen, int alcance, Vector2Int dir)
+    private HashSet<Vector2Int> ObtenerRango(
+        Vector2Int origen,
+        int alcance,
+        Vector2Int dir)
     {
-        HashSet<Vector2Int> casillasValidas = new HashSet<Vector2Int>();
-        Vector2Int perpendicular = new Vector2Int(dir.y, -dir.x);
+        HashSet<Vector2Int> casillasValidas =
+            new HashSet<Vector2Int>();
+
+        Vector2Int perpendicular =
+            new Vector2Int(dir.y, -dir.x);
 
         for (int distancia = 1; distancia <= alcance; distancia++)
         {
             int amplitud = distancia - 1;
+
             Vector2Int centroFila = origen + (dir * distancia);
 
             for (int lado = -amplitud; lado <= amplitud; lado++)
             {
-                Vector2Int pos = centroFila + (perpendicular * lado);
+                Vector2Int pos =
+                    centroFila + (perpendicular * lado);
+
                 casillasValidas.Add(pos);
             }
         }
 
         return casillasValidas;
-    }
-
-    private void SetUnidadesAtacadas(List<Unidad> objetivos)
-    {
-        if (nodoAtacar != null)
-        {
-            nodoAtacar.unidades_atacadas = objetivos;
-        }
     }
 }
 
