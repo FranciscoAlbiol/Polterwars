@@ -50,7 +50,7 @@ public class IA_Turn_Controller : MonoBehaviour
         Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
         Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
         lista_unidades_IA = new List<Unidad>();
-        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
+        lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 12), TurnType.AI));
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Oso, new Vector2Int(20, 16), TurnType.AI));
         lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Vudu, new Vector2Int(18, 16), TurnType.AI)); //Esto era el vudu pero lo he cambiado para probar la araña
@@ -80,7 +80,7 @@ public class IA_Turn_Controller : MonoBehaviour
     {
         for (int repeticion = 0; repeticion < 3; repeticion++)
         {
-            int index = 3;
+            int index = 0;
             Unidad unidad_aleatoria = lista_unidades_IA[index]; 
             // Espera los segundos configurados en el Inspector
             yield return new WaitForSeconds(retardoTurnoIA);

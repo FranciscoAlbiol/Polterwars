@@ -127,7 +127,9 @@ public class Aranya_Huir : Task
         if (camino == null || camino.Count < 2)
             return false;
 
-        Vector2Int destino = unidad.Posicion;
+        List<Vector2Int> caminoMovimiento = new List<Vector2Int>();
+        caminoMovimiento.Add(unidad.Posicion);
+
         int pmRestantes = unidad.PuntosMovimiento;
         UnitData datos = unidad.ObtenerDatos();
 
@@ -145,15 +147,16 @@ public class Aranya_Huir : Task
                 break;
 
             pmRestantes -= costePaso;
-            destino = casilla;
+            caminoMovimiento.Add(casilla);
         }
 
-        if (destino == unidad.Posicion)
+        if (caminoMovimiento.Count <= 1)
             return false;
 
-        Debug.Log("ARAÑA: Huyendo hacia el brasero: " + destino);
+        Debug.Log("ARAÑA: Huyendo hacia el brasero: " +
+            caminoMovimiento[caminoMovimiento.Count - 1]);
 
-        unidad.MoverA(destino);
+        unidad.MoverA(caminoMovimiento);
 
         return true;
     }
