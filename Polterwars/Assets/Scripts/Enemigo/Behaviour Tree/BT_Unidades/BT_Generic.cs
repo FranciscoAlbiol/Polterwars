@@ -127,22 +127,30 @@ public class Generic_Huir : Task //...Huye.
             return false;
 
         Vector2Int destino = unidad.Posicion;
+        int pmRestantes = unidad.PuntosMovimiento;
+        UnitData datos = unidad.ObtenerDatos();
 
         foreach (Vector2Int casilla in camino)
         {
             if (casilla == unidad.Posicion)
                 continue;
 
-            if (!radioAccion.EsAlcanzable(casilla))
+            NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
+            if (nodo == null || nodo.Ocupado)
                 break;
 
+            int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
+            if (costePaso < 0 || costePaso > pmRestantes)
+                break;
+
+            pmRestantes -= costePaso;
             destino = casilla;
         }
 
         if (destino == unidad.Posicion)
             return false;
 
-        Debug.Log("ARAÑA: Huyendo hacia el brasero: " + destino);
+        Debug.Log("GENERIC: Huyendo hacia el brasero: " + destino);
 
         unidad.MoverA(destino);
 
@@ -221,15 +229,20 @@ public class Generic_AvanzarBrasero : Task //Por ahora he puesto que el brasero 
             return true;
 
         Vector2Int destino = unidad.Posicion;
+        int pmRestantes = unidad.PuntosMovimiento;
+        UnitData datos = unidad.ObtenerDatos();
 
         foreach (Vector2Int casilla in camino)
         {
-            if (casilla == unidad.Posicion)
-                continue;
+            if (casilla == unidad.Posicion) continue;
 
-            if (!radioAccion.EsAlcanzable(casilla))
-                break;
+            NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
+            if (nodo == null || nodo.Ocupado) break;
 
+            int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
+            if (costePaso < 0 || costePaso > pmRestantes) break;
+
+            pmRestantes -= costePaso;
             destino = casilla;
         }
 
