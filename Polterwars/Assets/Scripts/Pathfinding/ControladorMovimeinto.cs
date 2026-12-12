@@ -293,6 +293,8 @@ public class ControladorMovimiento : MonoBehaviour
             unidadDeLaOrden.haAtacado = false;
             unidadDeLaOrden.seleccionada = false;
         }
+        
+       
 
         if (unidadSeleccionada != null)
             unidadSeleccionada.AlMoverse -= ActualizarPosicionPanel;
@@ -317,6 +319,11 @@ public class ControladorMovimiento : MonoBehaviour
 
             int ataque_unidad = unidad_atacante.ObtenerAtaque();
             unidad_atacada.PerderVida(ataque_unidad);
+            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu && unidad_atacada.owner != TurnType.Player)
+            {
+                Debug.Log("FUNCIONA LOL");
+                unidad_atacante.PerderVida(ataque_unidad);
+            }
 
             return true;
         }

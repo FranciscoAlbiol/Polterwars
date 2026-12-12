@@ -25,7 +25,8 @@ public class IA_Turn_Controller : MonoBehaviour
         Task oso_BT = new Oso_Behaviour_Tree();
         Task vudu_BT = new Vudu_Behaviour_Tree();
         Task bailarina_BT = new Bailarina_Behaviour_Tree();
-        Task mono_BT = new Bailarina_Behaviour_Tree();
+        Task mono_BT = new MonoC_Behaviour_Tree();
+        Task explorador_BT = new Explorador_Behaviour_Tree();
         general_BT = new IAGeneral_Behaviour_Tree();
 
         peon_BT.create_node();
@@ -34,6 +35,7 @@ public class IA_Turn_Controller : MonoBehaviour
         vudu_BT.create_node();
         bailarina_BT.create_node();
         mono_BT.create_node();
+        explorador_BT.create_node();
         general_BT.create_node();
 
 
@@ -43,6 +45,7 @@ public class IA_Turn_Controller : MonoBehaviour
         behaviour_trees_database.Add(UnitType.Vudu, vudu_BT);
         behaviour_trees_database.Add(UnitType.Bailarina, bailarina_BT);
         behaviour_trees_database.Add(UnitType.Mono, mono_BT);
+        behaviour_trees_database.Add(UnitType.Explorador, explorador_BT);
 
         //DEBUG: Crear unidades enemigas
         Blackboard.lista_unidades_IA = new List<Unidad>();
