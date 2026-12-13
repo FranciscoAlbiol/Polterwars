@@ -2208,8 +2208,8 @@ MonoBehaviour:
   nieblaManager: {fileID: 912027652}
   usarNieblaEnMapa: 1
   mostrarMapaUnidades: 1
-  mostrarMapaFabricas: 0
-  mostrarMapaRecursos: 0
+  mostrarMapaFabricas: 1
+  mostrarMapaRecursos: 1
   maxUnitInfluenceRef: 5
   maxFactoryInfluenceRef: 4
   maxNeutralRefineryRef: 5

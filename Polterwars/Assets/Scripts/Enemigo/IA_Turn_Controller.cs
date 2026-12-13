@@ -207,13 +207,13 @@ public class IA_Turn_Controller : MonoBehaviour
         switch (estado)
         {
             case Estados_IAGeneral.Economia:
-                return new List<UnitType> { UnitType.Aranya, UnitType.Explorador, UnitType.Peon };
+                return new List<UnitType> { UnitType.Aranya, UnitType.Explorador};
 
             case Estados_IAGeneral.Ataque:
-                return new List<UnitType> { UnitType.Vudu, UnitType.Oso, UnitType.Bailarina, UnitType.Mono, UnitType.Peon };
+                return new List<UnitType> { UnitType.Vudu, UnitType.Oso, UnitType.Bailarina, UnitType.Mono};
 
             case Estados_IAGeneral.Defensa:
-                return new List<UnitType> { UnitType.Oso, UnitType.Mono, UnitType.Bailarina, UnitType.Peon };
+                return new List<UnitType> { UnitType.Oso, UnitType.Mono, UnitType.Bailarina};
 
             default:
                 return new List<UnitType> { UnitType.Peon };
