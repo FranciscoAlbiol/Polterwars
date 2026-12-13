@@ -124,7 +124,6 @@ public class InfluenceMapManager : MonoBehaviour
             FindObjectsSortMode.None
             )
         );
-        Debug.Log("UNIDADES ENCONTRADAS: " + units.Count);
 
         // Calcular la influencia de cada unidad
         //foreach (Unidad unit in units)
