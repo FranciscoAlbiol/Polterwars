@@ -32,10 +32,6 @@ public class Brasero : MonoBehaviour
     }
 
     private void ConfigurarBrasero() {
-        //Fabrica nuevaFabrica = Instantiate(prefabFabrica);
-        //nuevaFabrica.Configurar(TipoFabrica.Brasero, equipo, posicion);
-        //fabrica_brasero = Instantiate(prefabFabrica);
-        //fabrica_brasero.Configurar(TipoFabrica.Brasero, equipo, posicion);
         gestor_fabricas.CrearFabrica(TipoFabrica.Brasero, posicion, equipo);
 
         //setRadioAtaque();
