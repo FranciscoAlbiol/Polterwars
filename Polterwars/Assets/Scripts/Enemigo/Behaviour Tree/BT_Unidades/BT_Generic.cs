@@ -169,16 +169,17 @@ public class Generic_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA Gene
         Task tarea_IA_general;
         Vector2Int pos_IA_general;
 
-        Blackboard.TryLeerBlackboard("orden_individual", out pos_IA_general);
-        if (pos_IA_general != null)
+        if (Blackboard.TryLeerBlackboard("objetivo_individual", out pos_IA_general))
         {
-            Blackboard.BorrarBlackboard("orden_individual");
-            Blackboard.EscribirBlackboard("orden_" + unidad.Id, true);
-            return GoTo(pos_IA_general);
+            if (pos_IA_general != null)
+            {
+                Blackboard.BorrarBlackboard("objetivo_individual");
+                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, true);
+                GoTo(pos_IA_general);
+                return true;
+            }
         }
 
-        Blackboard.TryLeerBlackboard("objetivo_generic", out tarea_IA_general); //IMPORTANTE: Sustituir "generic" en "objetivo_generic" por el nombre de la tropa que esteis programando. Commo en el nombre del fichero pero todo en minúsculas.
-        if (tarea_IA_general != null) return tarea_IA_general.run();
         return false;
     }
 

@@ -160,7 +160,7 @@ public class Aranya_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA Gener
     public override bool run()
     {
         Task tarea_IA_general;
-        Vector2Int pos_IA_general = new Vector2Int(-1,-1);
+        Vector2Int pos_IA_general;
 
         if (Blackboard.TryLeerBlackboard("objetivo_individual", out pos_IA_general))
         {
