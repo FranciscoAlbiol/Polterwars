@@ -69,9 +69,85 @@ public class Vudu_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General
     public override bool run()
     {
         Task tarea_IA_general;
-        Blackboard.TryLeerBlackboard("objetivo_Vudu", out tarea_IA_general);
-        if (tarea_IA_general != null) return tarea_IA_general.run();
+        Vector2Int pos_IA_general;
+
+        if (Blackboard.TryLeerBlackboard("objetivo_individual", out pos_IA_general))
+        {
+            if (pos_IA_general != null)
+            {
+                Blackboard.BorrarBlackboard("objetivo_individual");
+                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, true);
+                GoTo(pos_IA_general);
+                return true;
+            }
+        }
+
         return false;
+    }
+
+    private bool GoTo(Vector2Int pos)
+    {
+
+        if (unidad == null)
+            return false;
+
+        if (unidad.Posicion == pos)
+            return true;
+
+        ControladorMovimiento controlador = unidad.controlador;
+        GridDatos gridDatos = controlador.ObtenerDatosGrid();
+
+        RadioAccion radioAccion = Dijkstra.CalcularRadio(
+            gridDatos,
+            unidad.Posicion,
+            unidad,
+            unidad.PuntosMovimiento
+        );
+
+        if (radioAccion == null)
+            return false;
+
+        List<Vector2Int> camino = AStar.CalcularCamino(
+            gridDatos,
+            unidad.Posicion,
+            pos,
+            unidad,
+            CriterioTactico.EvitarEnemigos,
+            controlador.influenceMapManager
+        );
+
+        if (camino == null || camino.Count < 2)
+            return false;
+
+        Vector2Int destino = unidad.Posicion;
+        int pmRestantes = unidad.PuntosMovimiento;
+        UnitData datos = unidad.ObtenerDatos();
+
+        foreach (Vector2Int casilla in camino)
+        {
+            if (casilla == unidad.Posicion)
+                continue;
+
+            NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
+            if (nodo == null || nodo.Ocupado)
+                break;
+
+            int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
+            if (costePaso < 0 || costePaso > pmRestantes)
+                break;
+
+            pmRestantes -= costePaso;
+            destino = casilla;
+        }
+
+        if (destino == unidad.Posicion)
+            return false;
+
+        Debug.Log(unidad.Id + ": Yendo a posición indicada por IA General: " + destino);
+
+        unidad.MoverA(destino);
+
+        return true;
     }
 }
 
