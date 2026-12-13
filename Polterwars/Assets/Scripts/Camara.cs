@@ -1,7 +1,11 @@
 using UnityEngine;
+using System.Collections.Generic;
+using System.Collections;
 
 public class Camara : MonoBehaviour
 {
+    public Transform origin;
+
     private Vector3 dragOrigin;
     private Camera cam;
 
@@ -13,6 +17,11 @@ public class Camara : MonoBehaviour
     void Awake()
     {
         cam = Camera.main;
+    }
+
+    void Start()
+    {
+        cam.transform.position = new Vector3(origin.position.x, origin.position.y, cam.transform.position.z);
     }
 
     void Update()
