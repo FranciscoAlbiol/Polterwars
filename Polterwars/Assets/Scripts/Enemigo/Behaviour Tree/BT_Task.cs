@@ -29,6 +29,16 @@ public class Task
         }
     }
 
+    public virtual bool EjecutarAtaque()
+    {
+        return false;
+    }
+
+    public virtual bool EjecutarPrioridad()
+    {
+        return false;
+    }
+
     public virtual bool run() {
         return true;
     }

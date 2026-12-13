@@ -2288,10 +2288,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InfluenceMapManager
   gridManager: {fileID: 1377928868}
   nieblaManager: {fileID: 912027652}
-  usarNieblaEnMapa: 0
-  mostrarMapaUnidades: 0
+  usarNieblaEnMapa: 1
+  mostrarMapaUnidades: 1
   mostrarMapaFabricas: 1
-  mostrarMapaRecursos: 0
+  mostrarMapaRecursos: 1
   maxUnitInfluenceRef: 5
   maxFactoryInfluenceRef: 4
   maxNeutralRefineryRef: 5

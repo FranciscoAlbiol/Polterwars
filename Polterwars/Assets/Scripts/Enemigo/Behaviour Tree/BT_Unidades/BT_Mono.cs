@@ -2,49 +2,46 @@
 using System.Collections.Generic;
 
 
-public class MonoC_Behaviour_Tree : Task //raiz
+public class Mono_Behaviour_Tree : Task //raiz
 {
-    public override void add_hijos()
+    private Mono_ElegirAtacar nodoAtacar; //nuevo
+    private Mono_ElegirPrioridad nodoPrioridad; //nuevo
+
+      public override void add_hijos()
     {
-        // El orden IMPORTA: Se hará primero la de arriba, último la de abajo, etc.
-        hijos.Add(new MonoC_ElegirAtacar());
-        hijos.Add(new MonoC_ElegirPrioridad());
+        nodoAtacar = new Mono_ElegirAtacar();
+        nodoPrioridad = new Mono_ElegirPrioridad();
+
+        hijos.Add(nodoAtacar);
+        hijos.Add(nodoPrioridad);
     }
 
-    public override bool run()
+    public override bool EjecutarAtaque()
     {
-        foreach (Task c in hijos)
-        {
-            if (c.run())
-            {
-                return true;
-            }
-        }
+        if (unidad == null || unidad.haAtacado)
+            return false;
 
-        return false;
+        return nodoAtacar.run();
     }
 
-    // public override bool run() // Lo he cambiado a una secuencia -> Decide a dónde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
-    // {                          // Ya veremos si es mejor invertir el orden, igual sí lo es. Una secuencia sigue hasta que uno da false, si se añaden más hijos pues sigue hasta que o se quede sin hijos o uno de false.
-    //     foreach (Task c in hijos)
-    //     {
-    //         if (!c.run())
-    //             return false;
-    //     }
+    public override bool EjecutarPrioridad()
+    {
+        if (unidad == null || unidad.haMovido)
+            return false;
 
-    //     return true;
-    // }
+        return nodoPrioridad.run();
+    }
 
 }
 
-public class MonoC_ElegirPrioridad : Task
+public class Mono_ElegirPrioridad : Task
 {
     public override void add_hijos()
     {
         // El orden IMPORTA: de mayor a menor prioridad.
-        hijos.Add(new MonoC_ElegirHuir());
-        hijos.Add(new MonoC_EjecutarOrdenIA());
-        hijos.Add(new MonoC_AvanzarBrasero());
+        hijos.Add(new Mono_ElegirHuir());
+        hijos.Add(new Mono_EjecutarOrdenIA());
+        hijos.Add(new Mono_AvanzarBrasero());
     }
 
     public override bool run() // SELECTOR
@@ -60,12 +57,12 @@ public class MonoC_ElegirPrioridad : Task
 }
 
 
-public class MonoC_ElegirHuir : Task //Secuencia de huida.
+public class Mono_ElegirHuir : Task //Secuencia de huida.
 {
     public override void add_hijos()
     {
-        hijos.Add(new MonoC_ComprobarVidaBaja());
-        hijos.Add(new MonoC_Huir());
+        hijos.Add(new Mono_ComprobarVidaBaja());
+        hijos.Add(new Mono_Huir());
     }
 
     public override bool run()
@@ -80,7 +77,7 @@ public class MonoC_ElegirHuir : Task //Secuencia de huida.
     }
 }
 
-public class MonoC_ComprobarVidaBaja : Task //Comprueba si su vida es igual o menor al 20% de su vida máxima.
+public class Mono_ComprobarVidaBaja : Task //Comprueba si su vida es igual o menor al 20% de su vida máxima.
 {
     public override bool run()
     {
@@ -96,7 +93,7 @@ public class MonoC_ComprobarVidaBaja : Task //Comprueba si su vida es igual o me
     }
 }
 
-public class MonoC_Huir : Task //...Huye.
+public class Mono_Huir : Task //...Huye.
 {
     // Posición del brasero al que quiere huir.
     private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(40,40); //coordenadas provisionales
@@ -112,16 +109,6 @@ public class MonoC_Huir : Task //...Huye.
 
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
-
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return false;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -175,7 +162,7 @@ public class MonoC_Huir : Task //...Huye.
 // CUMPLIR ÓRDENES DELA IA GENERAL
 //------------------------------
 
-public class MonoC_EjecutarOrdenIA : Task //Devuelve false hasta que tengamos ia general.
+public class Mono_EjecutarOrdenIA : Task //Devuelve false hasta que tengamos ia general.
 {
     public override bool run()
     {
@@ -190,7 +177,7 @@ public class MonoC_EjecutarOrdenIA : Task //Devuelve false hasta que tengamos ia
 // AVANZAR HACIA EL BRASERO
 //------------------------------
 
-public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
+public class Mono_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
 {
     private readonly Vector2Int posicionBrasero = new Vector2Int(4, 4);
 
@@ -205,16 +192,6 @@ public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero se
 
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
-
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -268,7 +245,7 @@ public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero se
 
 //* Si tengo a alguien al lado, le ataco
 
-public class MonoC_Atacar : Task
+public class Mono_Atacar : Task
 {
     public List<Unidad> unidades_atacadas = new List<Unidad>();
     public Fabrica fabrica_atacada = null;
@@ -277,32 +254,41 @@ public class MonoC_Atacar : Task
     {
         Debug.Log("MONO: ¡Voy a atacar!");
 
-        if (unidad == null)
+        if (unidad == null || unidad.haAtacado)
             return false;
 
         int ataque_unidad = unidad.ObtenerAtaque();
+        bool realizoAtaque = false;
 
-        // Atacar todas las unidades del cono
+        // Atacar todas las unidades del cono.
         foreach (Unidad u in unidades_atacadas)
         {
             if (u == null)
                 continue;
 
             u.PerderVida(ataque_unidad);
+            realizoAtaque = true;
 
-            // Represalia si ataca a un Vudú
-            if (u != null && u.ObtenerTipo() == UnitType.Vudu)
+            // Represalia si ataca a un Vudú.
+            if (u.ObtenerTipo() == UnitType.Vudu && unidad != null)
                 unidad.PerderVida(ataque_unidad);
         }
 
-        // Atacar fábrica o brasero
+        // Atacar fábrica o brasero.
         if (fabrica_atacada != null)
         {
             fabrica_atacada.PerderVida(ataque_unidad);
+            realizoAtaque = true;
         }
 
         unidades_atacadas.Clear();
         fabrica_atacada = null;
+
+        if (!realizoAtaque)
+            return false;
+
+        if (unidad != null)
+            unidad.haAtacado = true;
 
         return true;
     }
@@ -391,11 +377,11 @@ public class MonoC_Atacar : Task
 //     }
 // }
 
-public class MonoC_ComprobarEnemigosRango : Task
+public class Mono_ComprobarEnemigosRango : Task
 {
-    private MonoC_Atacar nodoAtacar;
+    private Mono_Atacar nodoAtacar;
 
-    public MonoC_ComprobarEnemigosRango(MonoC_Atacar nodoAtacar)
+    public Mono_ComprobarEnemigosRango(Mono_Atacar nodoAtacar)
     {
         this.nodoAtacar = nodoAtacar;
     }
@@ -404,6 +390,10 @@ public class MonoC_ComprobarEnemigosRango : Task
     {
         if (unidad == null)
             return false;
+
+        // Limpiar los objetivos anteriores.
+        nodoAtacar.unidades_atacadas.Clear();
+        nodoAtacar.fabrica_atacada = null;
 
         int alcance = unidad.ObtenerAlcance();
 
@@ -534,14 +524,14 @@ public class MonoC_ComprobarEnemigosRango : Task
     }
 }
 
-public class MonoC_ElegirAtacar : Task
+public class Mono_ElegirAtacar : Task
 {
-    private MonoC_Atacar nodoAtacar;
+    private Mono_Atacar nodoAtacar;
 
     public override void add_hijos()
     {
-        nodoAtacar = new MonoC_Atacar();
-        var comprobarEnemigos = new MonoC_ComprobarEnemigosRango(nodoAtacar);
+        nodoAtacar = new Mono_Atacar();
+        var comprobarEnemigos = new Mono_ComprobarEnemigosRango(nodoAtacar);
 
         // El orden importa: primero comprobar, luego atacar
         hijos.Add(comprobarEnemigos);

@@ -4,36 +4,33 @@ using System.Collections.Generic;
 
 public class Vudu_Behaviour_Tree : Task // raiz
 {
-    public override void add_hijos()
-    {
-        // El orden IMPORTA: Se har� primero la de arriba, �ltimo la de abajo, etc.
-        hijos.Add(new Vudu_ElegirAtacar());
-        hijos.Add(new Vudu_ElegirPrioridad());
-    }
-    
-    public override bool run()
-    {
-        foreach (Task c in hijos)
-        {
-            if (c.run())
-            {
-                return true;
-            }
-        }
+    private Vudu_ElegirAtacar nodoAtacar; //nuevo
+    private Vudu_ElegirPrioridad nodoPrioridad; //nuevo
 
-        return false;
+      public override void add_hijos()
+    {
+        nodoAtacar = new Vudu_ElegirAtacar();
+        nodoPrioridad = new Vudu_ElegirPrioridad();
+
+        hijos.Add(nodoAtacar);
+        hijos.Add(nodoPrioridad);
     }
 
-    // public override bool run() // Lo he cambiado a una secuencia -> Decide a d�nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
-    // {                          // Ya veremos si es mejor invertir el orden, igual s� lo es. Una secuencia sigue hasta que uno da false, si se a�aden m�s hijos pues sigue hasta que o se quede sin hijos o uno de false.
-    //     foreach (Task c in hijos)
-    //     {
-    //         if (!c.run())
-    //             return false;
-    //     }
+    public override bool EjecutarAtaque()
+    {
+        if (unidad == null || unidad.haAtacado)
+            return false;
 
-    //     return true;
-    // }
+        return nodoAtacar.run();
+    }
+
+    public override bool EjecutarPrioridad()
+    {
+        if (unidad == null || unidad.haMovido)
+            return false;
+
+        return nodoPrioridad.run();
+    }
 }
 
 public class Vudu_ElegirPrioridad : Task
@@ -104,16 +101,6 @@ public class Vudu_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return true;
-
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
@@ -171,6 +158,7 @@ public class Vudu_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
 
 //* Si tengo a alguien al lado, le ataco
 
+
 public class Vudu_Atacar : Task
 {
     public Unidad unidad_atacada = null;
@@ -178,7 +166,7 @@ public class Vudu_Atacar : Task
 
     public override bool run()
     {
-        if (unidad == null)
+        if (unidad == null || unidad.haAtacado)
             return false;
 
         int ataque_unidad = unidad.ObtenerAtaque();
@@ -191,22 +179,27 @@ public class Vudu_Atacar : Task
             // El Vudú recibe daño de vuelta si ataca a otro Vudú
             if (unidad_atacada.ObtenerTipo() == UnitType.Vudu)
                 unidad.PerderVida(ataque_unidad);
-
-            unidad_atacada = null;
-            return true;
         }
-
         // Atacar fábrica o brasero
-        if (fabrica_atacada != null)
+        else if (fabrica_atacada != null)
         {
             fabrica_atacada.PerderVida(ataque_unidad);
-            fabrica_atacada = null;
-            return true;
+        }
+        else
+        {
+            return false;
         }
 
-        return false;
+        // Limpiar objetivos
+        unidad_atacada = null;
+        fabrica_atacada = null;
+
+        unidad.haAtacado = true;
+
+        return true;
     }
 }
+
 
 public class Vudu_ComprobarEnemigosRango : Task
 {
@@ -221,6 +214,10 @@ public class Vudu_ComprobarEnemigosRango : Task
     {
         if (unidad == null)
             return false;
+
+        // Limpiar objetivos anteriores
+        nodoAtacar.unidad_atacada = null;
+        nodoAtacar.fabrica_atacada = null;
 
         int alcance = unidad.ObtenerAlcance();
 

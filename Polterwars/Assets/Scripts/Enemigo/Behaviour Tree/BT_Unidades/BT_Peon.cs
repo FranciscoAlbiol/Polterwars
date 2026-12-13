@@ -4,25 +4,54 @@ using System.Collections.Generic;
 
 public class Peon_Behaviour_Tree : Task // raiz
 {
-    public override void add_hijos()
-    {
-        // El orden IMPORTA: Se har� primero la de arriba, �ltimo la de abajo, etc.
-        hijos.Add(new Peon_ElegirAtacar());
-        hijos.Add(new Peon_ElegirPrioridad());
-    }
-    public override bool run()
-    {
-        foreach (Task c in hijos)
-        {
-            if (c.run())
-            {
-                return true;
-            }
-        }
+    private Peon_ElegirAtacar nodoAtacar; //nuevo
+    private Peon_ElegirPrioridad nodoPrioridad; //nuevo
 
-        return false;
+      public override void add_hijos()
+    {
+        nodoAtacar = new Peon_ElegirAtacar();
+        nodoPrioridad = new Peon_ElegirPrioridad();
+
+        hijos.Add(nodoAtacar);
+        hijos.Add(nodoPrioridad);
     }
 
+    public override bool EjecutarAtaque()
+    {
+        if (unidad == null || unidad.haAtacado)
+            return false;
+
+        return nodoAtacar.run();
+    }
+
+    public override bool EjecutarPrioridad()
+    {
+        if (unidad == null || unidad.haMovido)
+            return false;
+
+        return nodoPrioridad.run();
+    }
+//--------
+    // public override void add_hijos()
+    // {
+    //     // El orden IMPORTA: Se har� primero la de arriba, �ltimo la de abajo, etc.
+    //     hijos.Add(new Peon_ElegirAtacar());
+    //     hijos.Add(new Peon_ElegirPrioridad());
+    // }
+//--------- el mio
+    // public override bool run()
+    // {
+    //     foreach (Task c in hijos)
+    //     {
+    //         if (c.run())
+    //         {
+    //             return true;
+    //         }
+    //     }
+
+    //     return false;
+    // }
+//----------el que estaba
     // public override bool run() // Lo he cambiado a una secuencia -> Decide a d�nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
     // {                          // Ya veremos si es mejor invertir el orden, igual s� lo es. Una secuencia sigue hasta que uno da false, si se a�aden m�s hijos pues sigue hasta que o se quede sin hijos o uno de false.
     //     foreach (Task c in hijos)
@@ -34,6 +63,7 @@ public class Peon_Behaviour_Tree : Task // raiz
     //     return true;
     // }
 }
+
 
 public class Peon_ElegirPrioridad : Task
 {
@@ -117,16 +147,6 @@ public class Peon_Huir : Task
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return false;
-
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
@@ -165,7 +185,7 @@ public class Peon_Huir : Task
         if (caminoMovimiento.Count <= 1)
             return false;
 
-        Debug.Log("Mono: Huyendo hacia el brasero: " +
+        Debug.Log("Peon: Huyendo hacia el brasero: " +
             caminoMovimiento[caminoMovimiento.Count - 1]);
 
         unidad.MoverA(caminoMovimiento);
@@ -183,17 +203,90 @@ public class Peon_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General
     public override bool run()
     {
         Task tarea_IA_general;
-        Blackboard.TryLeerBlackboard("objetivo_peon", out tarea_IA_general);
+        Vector2Int pos_IA_general;
+
+        Blackboard.TryLeerBlackboard("orden_individual", out pos_IA_general);
+        if (pos_IA_general != null)
+        {
+            Blackboard.BorrarBlackboard("orden_individual");
+            Blackboard.EscribirBlackboard("orden_" + unidad.Id, true);
+            return GoTo(pos_IA_general);
+        }
+
+        Blackboard.TryLeerBlackboard("objetivo_peon", out tarea_IA_general); //IMPORTANTE: Sustituir "generic" en "objetivo_generic" por el nombre de la tropa que esteis programando. Commo en el nombre del fichero pero todo en minúsculas.
         if (tarea_IA_general != null) return tarea_IA_general.run();
         return false;
+    }
+
+    private bool GoTo(Vector2Int pos)
+    {
+
+        if (unidad == null)
+            return false;
+
+        if (unidad.Posicion == pos)
+            return true;
+
+        ControladorMovimiento controlador = unidad.controlador;
+        GridDatos gridDatos = controlador.ObtenerDatosGrid();
+
+        RadioAccion radioAccion = Dijkstra.CalcularRadio(
+            gridDatos,
+            unidad.Posicion,
+            unidad,
+            unidad.PuntosMovimiento
+        );
+
+        if (radioAccion == null)
+            return false;
+
+        List<Vector2Int> camino = AStar.CalcularCamino(
+            gridDatos,
+            unidad.Posicion,
+            pos,
+            unidad,
+            CriterioTactico.EvitarEnemigos,
+            controlador.influenceMapManager
+        );
+
+        if (camino == null || camino.Count < 2)
+            return false;
+
+        Vector2Int destino = unidad.Posicion;
+        int pmRestantes = unidad.PuntosMovimiento;
+        UnitData datos = unidad.ObtenerDatos();
+
+        foreach (Vector2Int casilla in camino)
+        {
+            if (casilla == unidad.Posicion)
+                continue;
+
+            NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
+            if (nodo == null || nodo.Ocupado)
+                break;
+
+            int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
+            if (costePaso < 0 || costePaso > pmRestantes)
+                break;
+
+            pmRestantes -= costePaso;
+            destino = casilla;
+        }
+
+        if (destino == unidad.Posicion)
+            return false;
+
+        Debug.Log(unidad.Id + ": Yendo a posición indicada por IA General: " + destino);
+
+        unidad.MoverA(destino);
+
+        return true;
     }
 }
 
 //------------------------------
 // TAREAS A LAS QUE RESPONDE DESDE LA IA GENERAL (Lista de tareas que la Ia general puede pedirle)
 //------------------------------
-
-
 
 //------------------------------
 // AVANZAR HACIA EL BRASERO
@@ -214,16 +307,6 @@ public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
 
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
-
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -266,8 +349,6 @@ public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
         unidad.MoverA(caminoMovimiento);
 
         return true;
-
-        //Est� todo puesto a true porque si este bicho devuelve false entonces nunca har� la comprobaci�n de ataque despu�s. Solo da false si unidad es null.
     }
 }
 
@@ -286,7 +367,7 @@ public class Peon_Atacar : Task
 
     public override bool run()
     {
-        if (unidad == null)
+        if (unidad == null || unidad.haAtacado)
         {
             return false;
         }
@@ -297,8 +378,16 @@ public class Peon_Atacar : Task
         if (unidad_atacada != null)
         {
             unidad_atacada.PerderVida(ataque);
-            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque);
+
+            // Represalia del Vudú
+            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu)
+            {
+                unidad.PerderVida(ataque);
+            }
+
             unidad_atacada = null;
+            unidad.haAtacado = true;
+
             return true;
         }
 
@@ -308,6 +397,8 @@ public class Peon_Atacar : Task
             fabrica_atacada.PerderVida(ataque);
 
             fabrica_atacada = null;
+            unidad.haAtacado = true;
+
             return true;
         }
 

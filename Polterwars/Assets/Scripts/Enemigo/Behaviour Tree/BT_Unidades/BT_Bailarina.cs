@@ -4,36 +4,33 @@ using System.Collections.Generic;
 
 public class Bailarina_Behaviour_Tree : Task //raiz
 {
-    public override void add_hijos()
+     private Bailarina_ElegirAtacar nodoAtacar; //nuevo
+    private Bailarina_ElegirPrioridad nodoPrioridad; //nuevo
+
+      public override void add_hijos()
     {
-        // El orden IMPORTA: Se har� primero la de arriba, �ltimo la de abajo, etc.
-        hijos.Add(new Bailarina_ElegirAtacar());
-        hijos.Add(new Bailarina_ElegirPrioridad());
+        nodoAtacar = new Bailarina_ElegirAtacar();
+        nodoPrioridad = new Bailarina_ElegirPrioridad();
+
+        hijos.Add(nodoAtacar);
+        hijos.Add(nodoPrioridad);
     }
 
-    public override bool run()
+    public override bool EjecutarAtaque()
     {
-        foreach (Task c in hijos)
-        {
-            if (c.run())
-            {
-                return true;
-            }
-        }
+        if (unidad == null || unidad.haAtacado)
+            return false;
 
-        return false;
+        return nodoAtacar.run();
     }
 
-    // public override bool run() // Lo he cambiado a una secuencia -> Decide a d�nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
-    // {                          // Ya veremos si es mejor invertir el orden, igual s� lo es. Una secuencia sigue hasta que uno da false, si se a�aden m�s hijos pues sigue hasta que o se quede sin hijos o uno de false.
-    //     foreach (Task c in hijos)
-    //     {
-    //         if (!c.run())
-    //             return false;
-    //     }
+    public override bool EjecutarPrioridad()
+    {
+        if (unidad == null || unidad.haMovido)
+            return false;
 
-    //     return true;
-    // }
+        return nodoPrioridad.run();
+    }
 }
 
 public class Bailarina_ElegirPrioridad : Task
@@ -117,16 +114,6 @@ public class Bailarina_Huir : Task //...Huye.
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return false;
-
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
@@ -209,16 +196,6 @@ public class Bailarina_AvanzarBrasero : Task //Por ahora he puesto que el braser
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return true;
-
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
@@ -279,7 +256,7 @@ public class Bailarina_Atacar : Task
     {
         Debug.Log("Bailarina: ¡Estoy atacando!");
 
-        if (unidad == null)
+        if (unidad == null || unidad.haAtacado)
             return false;
 
         int ataque_unidad = unidad.ObtenerAtaque();
@@ -309,6 +286,8 @@ public class Bailarina_Atacar : Task
 
         unidad_atacada = null;
         fabrica_atacada = null;
+
+        unidad.haAtacado = true;
 
         return true;
     }

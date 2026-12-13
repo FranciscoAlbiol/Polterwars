@@ -4,36 +4,33 @@ using System.Collections.Generic;
 
 public class Explorador_Behaviour_Tree : Task // raiz
 {
-    public override void add_hijos()
+     private Explorador_ElegirAtacar nodoAtacar; //nuevo
+    private Explorador_ElegirPrioridad nodoPrioridad; //nuevo
+
+      public override void add_hijos()
     {
-        // El orden IMPORTA: Se hará primero la de arriba, último la de abajo, etc.
-        hijos.Add(new Explorador_ElegirAtacar());
-        hijos.Add(new Explorador_ElegirPrioridad());
+        nodoAtacar = new Explorador_ElegirAtacar();
+        nodoPrioridad = new Explorador_ElegirPrioridad();
+
+        hijos.Add(nodoAtacar);
+        hijos.Add(nodoPrioridad);
     }
 
-    public override bool run()
+    public override bool EjecutarAtaque()
     {
-        foreach (Task c in hijos)
-        {
-            if (c.run())
-            {
-                return true;
-            }
-        }
+        if (unidad == null || unidad.haAtacado)
+            return false;
 
-        return false;
+        return nodoAtacar.run();
     }
 
-    // public override bool run() // Lo he cambiado a una secuencia -> Decide a dónde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
-    // {                          // Ya veremos si es mejor invertir el orden, igual sí lo es. Una secuencia sigue hasta que uno da false, si se añaden más hijos pues sigue hasta que o se quede sin hijos o uno de false.
-    //     foreach (Task c in hijos)
-    //     {
-    //         if (!c.run())
-    //             return false;
-    //     }
+    public override bool EjecutarPrioridad()
+    {
+        if (unidad == null || unidad.haMovido)
+            return false;
 
-    //     return true;
-    // }
+        return nodoPrioridad.run();
+    }
 }
 
 public class Explorador_ElegirPrioridad : Task
@@ -116,16 +113,6 @@ public class Explorador_Huir : Task
 
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
-
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return false;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -212,16 +199,6 @@ public class Explorador_AvanzarNiebla : Task
 
         if (unidad.Posicion == objetivoExploracion)
             return true;
-
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
@@ -340,7 +317,7 @@ public class Explorador_Atacar : Task
 
     public override bool run()
     {
-        if (unidad == null)
+        if (unidad == null || unidad.haAtacado)
             return false;
 
         int ataque_unidad = unidad.ObtenerAtaque();
@@ -349,12 +326,11 @@ public class Explorador_Atacar : Task
         {
             Debug.Log("Explorador ataca a: " + unidad_atacada.ObtenerDatos().tipo);
 
-            // Guardamos el tipo antes de aplicar el daño.
+            // Conservamos la represalia contra los Vudús.
             bool esVudu = unidad_atacada.ObtenerTipo() == UnitType.Vudu;
 
             unidad_atacada.PerderVida(ataque_unidad);
 
-            // Se conserva la represalia contra los Vudús.
             if (esVudu && unidad != null)
                 unidad.PerderVida(ataque_unidad);
         }
@@ -371,6 +347,9 @@ public class Explorador_Atacar : Task
 
         unidad_atacada = null;
         fabrica_atacada = null;
+
+        if (unidad != null)
+            unidad.haAtacado = true;
 
         return true;
     }

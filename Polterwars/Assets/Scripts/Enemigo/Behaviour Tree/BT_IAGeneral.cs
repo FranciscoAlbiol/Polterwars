@@ -112,12 +112,26 @@ public class General_ComprobarMateriales : Task //Comprueba si hay algun materia
 
 public class General_BuscarRefinerias : Task
 {
+    private const float PESO_DISTANCIA = 1.0f;
+    private const float PESO_TACTICO = 0.35f;
+
     public override bool run()
     {
+        if (Blackboard.grid_manager == null || Blackboard.grid_manager.refinerias == null)
+            return false;
+
         bool tieneMaterialObjetivo = Blackboard.TryLeerBlackboard("material_objetivo", out Tipos_Material materialObjetivo);
 
+        PerfilTactico perfilRefineria = new PerfilTactico
+        {
+            pesoTerreno = 0.5f,
+            pesoEnemigos = 0.9f,          // + evita zonas con influencia enemiga
+            pesoTension = 0.5f,           // + evita frentes de combate
+            pesoRefineriasLibres = -0.3f  // - atrae hacia refinerías sin equipo
+        };
+
         Refineria mejorRefineria = null;
-        float mejorDistancia = float.MaxValue;
+        float mejorPuntuacion = float.NegativeInfinity;
 
         foreach (var refineria in Blackboard.grid_manager.refinerias)
         {
@@ -131,9 +145,20 @@ public class General_BuscarRefinerias : Task
                 continue;
 
             float distUnidadMasCercana = DistanciaAUnidadIAMasCercana(refineria.transform.position);
-            if (distUnidadMasCercana < mejorDistancia)
+            if (float.IsInfinity(distUnidadMasCercana) || distUnidadMasCercana == float.MaxValue)
+                continue;
+
+            // 1. Distancia (factor principal): cercano -> ~1, lejano -> tiende a 0
+            float puntuacionDistancia = 1f / (1f + distUnidadMasCercana);
+
+            // 2. Influencia enemiga / evaluación táctica en la casilla de la refinería
+            float puntuacionTactica = EvaluarTacticaRefineria(refineria, perfilRefineria);
+
+            float puntuacionTotal = (PESO_DISTANCIA * puntuacionDistancia) + (PESO_TACTICO * puntuacionTactica);
+
+            if (puntuacionTotal > mejorPuntuacion)
             {
-                mejorDistancia = distUnidadMasCercana;
+                mejorPuntuacion = puntuacionTotal;
                 mejorRefineria = refineria;
             }
         }
@@ -141,22 +166,42 @@ public class General_BuscarRefinerias : Task
         if (mejorRefineria == null)
             return false;
 
-        /*OrdenUnidad orden = new OrdenUnidad
-        {
-            tipo = TipoOrdenUnidad.IrAObjetivo,
-            posicion_objetivo = new Vector2Int((int)mejorRefineria.transform.position.x, (int)mejorRefineria.transform.position.y),
-            prioridad = 1,
-            cancelablePorDefensa = true
-        };*/
+        Vector2Int objetivoCoords = new Vector2Int(
+            Mathf.RoundToInt(mejorRefineria.transform.position.x),
+            Mathf.RoundToInt(mejorRefineria.transform.position.y)
+        );
 
-
-
-        Blackboard.EscribirBlackboard("objetivo_individual",  new Vector2Int((int)mejorRefineria.transform.position.x, (int)mejorRefineria.transform.position.y));
+        Blackboard.EscribirBlackboard("objetivo_individual", objetivoCoords);
         return true;
+    }
+
+    private float EvaluarTacticaRefineria(Refineria refineria, PerfilTactico perfil)
+    {
+        if (Blackboard.influence_map == null)
+            return 0f;
+
+        Vector2Int coords = new Vector2Int(
+            Mathf.RoundToInt(refineria.transform.position.x),
+            Mathf.RoundToInt(refineria.transform.position.y)
+        );
+
+        Tile tile = Blackboard.grid_manager.GetTile(coords);
+        if (tile == null)
+            return 0f;
+
+        return TacticalEvaluator.EvaluarUtilidadCasilla(
+            tile,
+            TurnType.AI,
+            perfil,
+            Blackboard.influence_map
+        );
     }
 
     private float DistanciaAUnidadIAMasCercana(Vector3 posicionRefineria)
     {
+        if (Blackboard.lista_unidades_IA == null)
+            return float.MaxValue;
+
         float menorDist = float.MaxValue;
 
         foreach (Unidad unidad in Blackboard.lista_unidades_IA)
@@ -220,9 +265,6 @@ public class General_SeNecesitaFabrica : Task
 
 public class General_ConstruirFabrica : Task
 {
-    private const int RADIO_BUSQUEDA = 5;
-    private const int MAX_INTENTOS_ALEATORIOS = 25;
-
     public override bool run()
     {
         if (Blackboard.gestor_fabricas == null || Blackboard.grid_manager == null)
@@ -244,7 +286,7 @@ public class General_ConstruirFabrica : Task
             {
                 Debug.Log($"IA construyó fábrica: {tipoFabrica} en {tileObjetivo}");
                 Blackboard.current_IA_turns--;
-                new General_CrearUnidad().run(); //intento crear otra unidad
+                new General_CrearUnidad().run(); // intento crear otra unidad
                 return true;
             }
         }
@@ -256,34 +298,55 @@ public class General_ConstruirFabrica : Task
     {
         tileCoords = default;
 
-        if (Blackboard.brasero_IA == null)
+        if (Blackboard.grid_manager == null || Blackboard.influence_map == null)
             return false;
 
-        Vector2Int centro = Blackboard.brasero_IA;
-        HashSet<Vector2Int> probadas = new HashSet<Vector2Int>();
-
-        for (int i = 0; i < MAX_INTENTOS_ALEATORIOS; i++)
+        PerfilTactico perfilConstruccion = new PerfilTactico
         {
-            int dx = Random.Range(-RADIO_BUSQUEDA, RADIO_BUSQUEDA + 1);
-            int dy = Random.Range(-RADIO_BUSQUEDA, RADIO_BUSQUEDA + 1);
+            pesoTerreno = 0.5f,
+            pesoBraseroAliado = -0.5f,     // Mantiene las fábricas cerca/en tu zona del brasero propio
+            pesoRefineriasLibres = -0.4f,  // Prefiere zonas cercanas a recursos libres
+            pesoEnemigos = 0.9f,           // Muy lejos de enemigos
+            pesoTension = 0.6f,            // Lejos de zonas disputadas
+            pesoFabricasAliadas = 0.4f     // Separadas entre sí para no bloquear spawns
+        };
 
-            if (dx == 0 && dy == 0)
-                continue;
+        float mejorUtilidad = float.NegativeInfinity;
+        bool encontrada = false;
 
-            Vector2Int candidata = new Vector2Int(centro.x + dx, centro.y + dy);
-            if (!probadas.Add(candidata))
-                continue;
-
-            // Si Blackboard.grid_manager.GetTile acepta Vector2, pásale (Vector2)candidata
-            Tile tile = Blackboard.grid_manager.GetTile(candidata);
-            if (EsTileValidaParaFabrica(tile))
+        // Ajusta width / height o GetTile según la API exacta de tu GridManager
+        for (int x = 0; x < Blackboard.grid_manager.width; x++)
+        {
+            for (int y = 0; y < Blackboard.grid_manager.height; y++)
             {
-                tileCoords = candidata;
-                return true;
+                Vector2Int candidata = new Vector2Int(x, y);
+                Tile tile = Blackboard.grid_manager.GetTile(candidata);
+
+                if (!EsTileValidaParaFabrica(tile))
+                    continue;
+
+                // Comprobamos también que la casilla derecha (spawn de unidades) esté libre
+                Tile tileSpawn = Blackboard.grid_manager.GetTile(candidata + Vector2Int.right);
+                if (tileSpawn == null || tileSpawn.taken || tileSpawn.terrainType == TerrainType.Caja)
+                    continue;
+
+                float utilidad = TacticalEvaluator.EvaluarUtilidadCasilla(
+                    tile,
+                    TurnType.AI,
+                    perfilConstruccion,
+                    Blackboard.influence_map
+                );
+
+                if (utilidad > mejorUtilidad)
+                {
+                    mejorUtilidad = utilidad;
+                    tileCoords = candidata;
+                    encontrada = true;
+                }
             }
         }
 
-        return false;
+        return encontrada;
     }
 
     private bool EsTileValidaParaFabrica(Tile tile)
@@ -336,7 +399,6 @@ public class General_ConstruirFabrica : Task
     }
 }
 
-
 public class General_SeNecesitaUnidad : Task
 {
     public override bool run()
@@ -345,7 +407,6 @@ public class General_SeNecesitaUnidad : Task
             Blackboard.gestor_fabricas.fabricas == null ||
             Blackboard.gestor_unidades == null)
         {
-            Debug.Log("ein?");
             return false;
         }
 
@@ -353,23 +414,19 @@ public class General_SeNecesitaUnidad : Task
 
         foreach (UnitType tipoDeseado in prioridades)
         {
-            if (!SePuedeFabricarUnidad(tipoDeseado))
+            if (SePuedeFabricarUnidad(tipoDeseado))
             {
                 Blackboard.EscribirBlackboard("accion_global", tipoDeseado);
                 Debug.Log("Escrito en Blackboard (dentro de if)");
-                return false;
+                return true;
             }
-
-            Blackboard.EscribirBlackboard("accion_global", tipoDeseado);
-            Debug.Log("Escrito en Blackboard (fuera de if)");
-            return true;
         }
 
-        if (SePuedeFabricarUnidad(UnitType.Peon))
+        /*if (SePuedeFabricarUnidad(UnitType.Peon))
         {
             Blackboard.EscribirBlackboard("accion_global", UnitType.Peon);
             return true;
-        }
+        }*/
 
         Debug.Log("Final de funcion. No se ha escrito nada");
         return false;
@@ -435,11 +492,14 @@ public class General_CrearUnidad : Task
             return false;
         }
         
-        UnitType u;
-        Blackboard.TryLeerBlackboard("crear_unidad", out u);
-        if (IntentarCrearEnFabricaCompatible(u)){
-            Blackboard.current_IA_turns--;
-            return true;
+        if (Blackboard.TryLeerBlackboard("crear_unidad", out UnitType u))
+        {
+            Blackboard.BorrarBlackboard("crear_unidad");
+            if (IntentarCrearEnFabricaCompatible(u))
+            {
+                Blackboard.current_IA_turns--;
+                return true;
+            }
         }
 
         List<UnitType> prioridades = ObtenerPrioridadesUnidades(Blackboard.estado_actual);
@@ -454,7 +514,8 @@ public class General_CrearUnidad : Task
         }
 
         // 2. Fallback: intentar crear un Peon si ninguna de las anteriores pudo hacerse
-        return IntentarCrearEnFabricaCompatible(UnitType.Peon);
+        //return IntentarCrearEnFabricaCompatible(UnitType.Peon);
+        return false;
     }
 
     private List<UnitType> ObtenerPrioridadesUnidades(Estados_IAGeneral estado)
@@ -582,8 +643,8 @@ public class General_ComprobarEstadoBrasero : Task //Raiz de DEFENSA
 {
     public override void add_hijos()
     {
-        hijos.Add(new General_SeNecesitaUnidad()); //si nos estan atacando, intentar crear unidades de ataque
         hijos.Add(new General_VolverABrasero());
+        hijos.Add(new General_SeNecesitaUnidad()); //si nos estan atacando, intentar crear unidades de ataque  
     }
 
     public override bool run()
@@ -598,11 +659,11 @@ public class General_ComprobarEstadoBrasero : Task //Raiz de DEFENSA
 
         foreach (Task c in hijos)
         {
-            if (c.run())
-                return true;
+            if (!c.run())
+                return false;
         }
 
-        return  false;
+        return  true;
     }
 
     private bool ComprobarBrasero() {
