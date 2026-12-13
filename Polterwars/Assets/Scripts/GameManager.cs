@@ -9,6 +9,8 @@ public class GameManager : MonoBehaviour
     [HideInInspector]
     public bool gameOver = false;
 
+    [SerializeField] private int troopIDcount = 0;
+
     public List<Unidad> lista_unidades_jugador;
 
     private void Awake()
@@ -27,7 +29,8 @@ public class GameManager : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        Vector2Int testPos = new Vector2Int(19, 16);
+        Blackboard.EscribirBlackboard("objetivo_individual", testPos);
     }
 
     // Update is called once per frame
@@ -51,5 +54,15 @@ public class GameManager : MonoBehaviour
 
         SceneManager.LoadScene("PantallaFinal");
         //Aqui seria donde ponermos una pantalla to guapa o algo (no tenemos tiempo)
+    }
+
+    public int GetIDCount()
+    {
+        return troopIDcount;
+    }
+
+    public void RaiseIDCount()
+    {
+        troopIDcount++;
     }
 }
