@@ -369,23 +369,19 @@ public class General_SeNecesitaUnidad : Task
 
         foreach (UnitType tipoDeseado in prioridades)
         {
-            if (!SePuedeFabricarUnidad(tipoDeseado))
+            if (SePuedeFabricarUnidad(tipoDeseado))
             {
                 Blackboard.EscribirBlackboard("accion_global", tipoDeseado);
                 Debug.Log("Escrito en Blackboard (dentro de if)");
-                return false;
+                return true;
             }
-
-            Blackboard.EscribirBlackboard("accion_global", tipoDeseado);
-            Debug.Log("Escrito en Blackboard (fuera de if)");
-            return true;
         }
 
-        if (SePuedeFabricarUnidad(UnitType.Peon))
+        /*if (SePuedeFabricarUnidad(UnitType.Peon))
         {
             Blackboard.EscribirBlackboard("accion_global", UnitType.Peon);
             return true;
-        }
+        }*/
 
         Debug.Log("Final de funcion. No se ha escrito nada");
         return false;
@@ -451,11 +447,14 @@ public class General_CrearUnidad : Task
             return false;
         }
         
-        UnitType u;
-        Blackboard.TryLeerBlackboard("crear_unidad", out u);
-        if (IntentarCrearEnFabricaCompatible(u)){
-            Blackboard.current_IA_turns--;
-            return true;
+        if (Blackboard.TryLeerBlackboard("crear_unidad", out UnitType u))
+        {
+            Blackboard.BorrarBlackboard("crear_unidad");
+            if (IntentarCrearEnFabricaCompatible(u))
+            {
+                Blackboard.current_IA_turns--;
+                return true;
+            }
         }
 
         List<UnitType> prioridades = ObtenerPrioridadesUnidades(Blackboard.estado_actual);
@@ -470,7 +469,8 @@ public class General_CrearUnidad : Task
         }
 
         // 2. Fallback: intentar crear un Peon si ninguna de las anteriores pudo hacerse
-        return IntentarCrearEnFabricaCompatible(UnitType.Peon);
+        //return IntentarCrearEnFabricaCompatible(UnitType.Peon);
+        return false;
     }
 
     private List<UnitType> ObtenerPrioridadesUnidades(Estados_IAGeneral estado)

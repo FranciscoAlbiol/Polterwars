@@ -4,7 +4,7 @@ using System.Collections;
 
 public class GridManager : MonoBehaviour
 {
-    [SerializeField] public readonly int width, height;
+    [SerializeField] public int width, height;
     [SerializeField] private Tile tilePrefab;
     [SerializeField] private Transform camera;
 
