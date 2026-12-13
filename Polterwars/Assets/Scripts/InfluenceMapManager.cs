@@ -824,6 +824,7 @@ public class InfluenceMapManager : MonoBehaviour
                 targetMap[tile] = Mathf.Max(targetMap[tile], value);
             }
         }
+
     }
 
     public float GetPlayerBraseroValue(Tile tile)

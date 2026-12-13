@@ -582,8 +582,8 @@ public class General_ComprobarEstadoBrasero : Task //Raiz de DEFENSA
 {
     public override void add_hijos()
     {
-        hijos.Add(new General_SeNecesitaUnidad()); //si nos estan atacando, intentar crear unidades de ataque
         hijos.Add(new General_VolverABrasero());
+        hijos.Add(new General_SeNecesitaUnidad()); //si nos estan atacando, intentar crear unidades de ataque  
     }
 
     public override bool run()
@@ -598,11 +598,11 @@ public class General_ComprobarEstadoBrasero : Task //Raiz de DEFENSA
 
         foreach (Task c in hijos)
         {
-            if (c.run())
-                return true;
+            if (!c.run())
+                return false;
         }
 
-        return  false;
+        return  true;
     }
 
     private bool ComprobarBrasero() {

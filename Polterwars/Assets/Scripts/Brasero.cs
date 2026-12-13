@@ -18,6 +18,7 @@ public class Brasero : MonoBehaviour
     private ControladorProduccion controladorProduccion;
     private GridDatos gridDatos;
     [SerializeField] private Materials_Manager mat_manager;
+    private GestorFabricas gestor_fabricas;
 
     void Awake() {
         grid_manager.Add_Brasero(equipo, this);
@@ -26,14 +27,16 @@ public class Brasero : MonoBehaviour
     void Start()
     {
         controladorProduccion = FindObjectOfType<ControladorProduccion>();
+        gestor_fabricas = FindObjectOfType<GestorFabricas>();
         ConfigurarBrasero();
     }
 
     private void ConfigurarBrasero() {
         //Fabrica nuevaFabrica = Instantiate(prefabFabrica);
         //nuevaFabrica.Configurar(TipoFabrica.Brasero, equipo, posicion);
-        fabrica_brasero = Instantiate(prefabFabrica);
-        fabrica_brasero.Configurar(TipoFabrica.Brasero, equipo, posicion);
+        //fabrica_brasero = Instantiate(prefabFabrica);
+        //fabrica_brasero.Configurar(TipoFabrica.Brasero, equipo, posicion);
+        gestor_fabricas.CrearFabrica(TipoFabrica.Brasero, posicion, equipo);
 
         //setRadioAtaque();
     }
