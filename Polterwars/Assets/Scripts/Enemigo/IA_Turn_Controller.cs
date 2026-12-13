@@ -24,7 +24,7 @@ public class IA_Turn_Controller : MonoBehaviour
         Task oso_BT = new Oso_Behaviour_Tree();
         Task vudu_BT = new Vudu_Behaviour_Tree();
         Task bailarina_BT = new Bailarina_Behaviour_Tree();
-        Task mono_BT = new MonoC_Behaviour_Tree();
+        Task mono_BT = new Mono_Behaviour_Tree();
         Task explorador_BT = new Explorador_Behaviour_Tree();
         general_BT = new IAGeneral_Behaviour_Tree();
 
@@ -172,14 +172,15 @@ public class IA_Turn_Controller : MonoBehaviour
                 intentos--;
             }
 
+            if (u_elegida == null)
+            {
+                Debug.Log("No se ha encontrado ninguna unidad de las prioridades actuales.");
+                continue;
+            }
+
             Task unit_task = behaviour_trees_database[unidad_aleatoria];
             unit_task.SetUnidad(u_elegida);
-            unit_task.run();
-
-            while (u_elegida != null && u_elegida.EstaMoviendo)//para esperar a que acabe de moverse
-            {
-                yield return null;
-            }
+            yield return EjecutarFasesUnidad(unit_task, u_elegida);
         }
 
         if (TurnManager.Instance != null && TurnManager.Instance.IsAITurn())
@@ -202,12 +203,40 @@ public class IA_Turn_Controller : MonoBehaviour
         }
     }
 
+    private IEnumerator EjecutarFasesUnidad(Task arbol, Unidad unidad)//nuevo
+    {
+        // 1. Primero intenta atacar.
+        arbol.EjecutarAtaque();
+
+        // 2. Después ejecuta sus prioridades si todavía no ha movido.
+        if (unidad != null && !unidad.haMovido)
+        {
+            arbol.EjecutarPrioridad();
+
+            // 3. Esperar a que termine el movimiento.
+            while (unidad != null && unidad.EstaMoviendo)
+            {
+                yield return null;
+            }
+
+            // La unidad ya ha consumido su oportunidad de movimiento.
+            if (unidad != null)
+                unidad.haMovido = true;
+        }
+
+        // 4. Si todavía no ha atacado, vuelve a intentarlo.
+        if (unidad != null && !unidad.haAtacado)
+        {
+            arbol.EjecutarAtaque();
+        }
+    }//nuevo
+
     private List<UnitType> ObtenerPrioridadesUnidades(Estados_IAGeneral estado)
     {
         switch (estado)
         {
             case Estados_IAGeneral.Economia:
-                return new List<UnitType> { UnitType.Aranya, UnitType.Explorador, UnitType.Peon };
+                return new List<UnitType> { UnitType.Aranya, UnitType.Explorador, UnitType.Peon};
 
             case Estados_IAGeneral.Ataque:
                 return new List<UnitType> { UnitType.Vudu, UnitType.Oso, UnitType.Bailarina, UnitType.Mono, UnitType.Peon };

@@ -4,23 +4,32 @@ using System.Collections.Generic;
 
 public class Aranya_Behaviour_Tree : Task
 {
-    public override void add_hijos()
+   private Aranya_ElegirAtacar nodoAtacar; //nuevo
+    private Aranya_ElegirPrioridad nodoPrioridad; //nuevo
+
+      public override void add_hijos()
     {
-        hijos.Add(new Aranya_ElegirAtacar());
-        hijos.Add(new Aranya_ElegirPrioridad());
+        nodoAtacar = new Aranya_ElegirAtacar();
+        nodoPrioridad = new Aranya_ElegirPrioridad();
+
+        hijos.Add(nodoAtacar);
+        hijos.Add(nodoPrioridad);
     }
 
-    public override bool run()
+    public override bool EjecutarAtaque()
     {
-        foreach (Task c in hijos)
-        {
-            if (c.run())
-            {
-                return true;
-            }
-        }
+        if (unidad == null || unidad.haAtacado)
+            return false;
 
-        return false;
+        return nodoAtacar.run();
+    }
+
+    public override bool EjecutarPrioridad()
+    {
+        if (unidad == null || unidad.haMovido)
+            return false;
+
+        return nodoPrioridad.run();
     }
 }
 
@@ -102,16 +111,6 @@ public class Aranya_Huir : Task
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return false;
-
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
@@ -192,16 +191,6 @@ public class Aranya_AvanzarBrasero : Task
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return true;
-
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
@@ -258,7 +247,7 @@ public class Aranya_Atacar : Task
 
     public override bool run()
     {
-        if (unidad == null)
+        if (unidad == null || unidad.haAtacado)
         {
             return false;
         }
@@ -269,8 +258,16 @@ public class Aranya_Atacar : Task
         if (unidad_atacada != null)
         {
             unidad_atacada.PerderVida(ataque);
-            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque);
+
+            // Represalia del Vudú
+            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu)
+            {
+                unidad.PerderVida(ataque);
+            }
+
             unidad_atacada = null;
+            unidad.haAtacado = true;
+
             return true;
         }
 
@@ -280,12 +277,14 @@ public class Aranya_Atacar : Task
             fabrica_atacada.PerderVida(ataque);
 
             fabrica_atacada = null;
+            unidad.haAtacado = true;
+
             return true;
         }
+
         return false;
     }
 }
-
 
 public class Aranya_ComprobarEnemigosRango : Task
 {

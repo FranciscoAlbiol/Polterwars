@@ -4,36 +4,33 @@ using System.Collections.Generic;
 
 public class Oso_Behaviour_Tree : Task // raiz
 {
-    public override void add_hijos()
+     private Oso_ElegirAtacar nodoAtacar; //nuevo
+    private Oso_ElegirPrioridad nodoPrioridad; //nuevo
+
+      public override void add_hijos()
     {
-        // El orden IMPORTA: Se har� primero la de arriba, �ltimo la de abajo, etc.
-        hijos.Add(new Oso_ElegirAtacar());
-        hijos.Add(new Oso_ElegirPrioridad());
+        nodoAtacar = new Oso_ElegirAtacar();
+        nodoPrioridad = new Oso_ElegirPrioridad();
+
+        hijos.Add(nodoAtacar);
+        hijos.Add(nodoPrioridad);
     }
 
-    public override bool run()
+    public override bool EjecutarAtaque()
     {
-        foreach (Task c in hijos)
-        {
-            if (c.run())
-            {
-                return true;
-            }
-        }
+        if (unidad == null || unidad.haAtacado)
+            return false;
 
-        return false;
+        return nodoAtacar.run();
     }
 
-    // public override bool run() // Lo he cambiado a una secuencia -> Decide a d�nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
-    // {                          // Ya veremos si es mejor invertir el orden, igual s� lo es. Una secuencia sigue hasta que uno da false, si se a�aden m�s hijos pues sigue hasta que o se quede sin hijos o uno de false.
-    //     foreach (Task c in hijos)
-    //     {
-    //         if (!c.run())
-    //             return false;
-    //     }
+    public override bool EjecutarPrioridad()
+    {
+        if (unidad == null || unidad.haMovido)
+            return false;
 
-    //     return true;
-    // }
+        return nodoPrioridad.run();
+    }
 }
 
 public class Oso_ElegirPrioridad : Task
@@ -102,16 +99,6 @@ public class Oso_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
-        //     gridDatos,
-        //     unidad.Posicion,
-        //     unidad,
-        //     unidad.PuntosMovimiento
-        // );
-
-        // if (radioAccion == null)
-        //     return true;
-
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
@@ -176,7 +163,7 @@ public class Oso_Atacar : Task
 
     public override bool run()
     {
-        if (unidad == null)
+        if (unidad == null || unidad.haAtacado)
             return false;
 
         int ataque_unidad = unidad.ObtenerAtaque();
@@ -184,24 +171,33 @@ public class Oso_Atacar : Task
         // Atacar unidad
         if (unidad_atacada != null)
         {
+            // Guardamos el tipo antes de aplicar el daño.
+            bool esVudu = unidad_atacada.ObtenerTipo() == UnitType.Vudu;
+
             unidad_atacada.PerderVida(ataque_unidad);
 
-            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu)
+            // Represalia contra los Vudús.
+            if (esVudu && unidad != null)
                 unidad.PerderVida(ataque_unidad);
-
-            unidad_atacada = null;
-            return true;
         }
 
         // Atacar fábrica o brasero
-        if (fabrica_atacada != null)
+        else if (fabrica_atacada != null)
         {
             fabrica_atacada.PerderVida(ataque_unidad);
-            fabrica_atacada = null;
-            return true;
+        }
+        else
+        {
+            return false;
         }
 
-        return false;
+        unidad_atacada = null;
+        fabrica_atacada = null;
+
+        if (unidad != null)
+            unidad.haAtacado = true;
+
+        return true;
     }
 }
 
@@ -218,6 +214,10 @@ public class Oso_ComprobarEnemigosRango : Task
     {
         if (unidad == null)
             return false;
+
+        // Limpiar objetivos anteriores.
+        nodoAtacar.unidad_atacada = null;
+        nodoAtacar.fabrica_atacada = null;
 
         int alcance = unidad.ObtenerAlcance();
 
