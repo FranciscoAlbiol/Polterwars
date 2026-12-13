@@ -87,7 +87,7 @@ public class Aranya_ComprobarVidaBaja : Task //Comprueba si su vida es igual o m
 public class Aranya_Huir : Task
 {
     // Posición del brasero al que quiere huir la araña.
-    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(30, 20);
+    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(40,40);
 
     public override bool run()
     {
@@ -177,7 +177,7 @@ public class Aranya_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA Gener
 
 public class Aranya_AvanzarBrasero : Task
 {
-    private readonly Vector2Int posicionBrasero = new Vector2Int(0, 0);
+    private readonly Vector2Int posicionBrasero = new Vector2Int(4, 4);
 
     public override bool run()
     {

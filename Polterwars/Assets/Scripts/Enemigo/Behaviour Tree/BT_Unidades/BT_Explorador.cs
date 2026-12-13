@@ -103,7 +103,7 @@ public class Explorador_ComprobarVidaBaja : Task //Comprueba si su vida es igual
 public class Explorador_Huir : Task
 {
     // Posición del brasero al que quiere huir
-    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(30, 20);
+    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(40,40);
 
     public override bool run()
     {
@@ -197,7 +197,7 @@ public class Explorador_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA G
 
 public class Explorador_AvanzarNiebla : Task
 {
-    private readonly Vector2Int posicionBrasero = new Vector2Int(0, 0);
+    private readonly Vector2Int posicionBrasero = new Vector2Int(4, 4);
 
     public override bool run()
     {

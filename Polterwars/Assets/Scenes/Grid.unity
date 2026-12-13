@@ -546,7 +546,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 300, y: 225.66992}
+  m_AnchoredPosition: {x: 300, y: 160}
   m_SizeDelta: {x: 74.082, y: 25.6601}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &235809181
@@ -1320,7 +1320,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -400, y: 200}
+  m_AnchoredPosition: {x: -400, y: 100}
   m_SizeDelta: {x: 32.036316, y: 112.036}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &656623782
@@ -1503,11 +1503,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: posicion.x
-      value: 30
+      value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: posicion.y
-      value: 20
+      value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: datosUnidad
@@ -1527,11 +1527,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 30
+      value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 20
+      value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2206,9 +2206,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InfluenceMapManager
   gridManager: {fileID: 1377928868}
   nieblaManager: {fileID: 912027652}
-  usarNieblaEnMapa: 1
-  mostrarMapaUnidades: 1
-  mostrarMapaFabricas: 0
+  usarNieblaEnMapa: 0
+  mostrarMapaUnidades: 0
+  mostrarMapaFabricas: 1
   mostrarMapaRecursos: 0
   maxUnitInfluenceRef: 5
   maxFactoryInfluenceRef: 4
@@ -2410,7 +2410,7 @@ MonoBehaviour:
   gridManager: {fileID: 1377928868}
   factorDecaimiento: 0.55
   confianzaMinima: 0.1
-  perspectivaActual: 0
+  perspectivaActual: 2
 --- !u!1 &913378506
 GameObject:
   m_ObjectHideFlags: 0
@@ -6003,6 +6003,14 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: posicion.x
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
+      propertyPath: posicion.y
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 922961259972422351, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: datosUnidad
       value: 
       objectReference: {fileID: 0}
@@ -6020,11 +6028,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 5886481422576915784, guid: 47f228d4528cf4543806617251fd316d, type: 3}
       propertyPath: m_LocalPosition.z

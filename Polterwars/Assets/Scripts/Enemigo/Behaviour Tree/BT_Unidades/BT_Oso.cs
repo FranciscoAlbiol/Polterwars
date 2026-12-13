@@ -88,7 +88,7 @@ public class Oso_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General 
 
 public class Oso_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
 {
-    private readonly Vector2Int posicionBrasero = new Vector2Int(0, 0);
+    private readonly Vector2Int posicionBrasero = new Vector2Int(4,4);
 
     public override bool run()
     {

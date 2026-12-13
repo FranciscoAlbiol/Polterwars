@@ -99,7 +99,7 @@ public class MonoC_ComprobarVidaBaja : Task //Comprueba si su vida es igual o me
 public class MonoC_Huir : Task //...Huye.
 {
     // Posición del brasero al que quiere huir.
-    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(30, 20); //coordenadas provisionales
+    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(40,40); //coordenadas provisionales
 
     public override bool run()
     {
@@ -192,7 +192,7 @@ public class MonoC_EjecutarOrdenIA : Task //Devuelve false hasta que tengamos ia
 
 public class MonoC_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
 {
-    private readonly Vector2Int posicionBrasero = new Vector2Int(0, 0);
+    private readonly Vector2Int posicionBrasero = new Vector2Int(4, 4);
 
     public override bool run()
     {
