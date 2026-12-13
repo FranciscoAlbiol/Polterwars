@@ -96,7 +96,7 @@ public class Mono_ComprobarVidaBaja : Task //Comprueba si su vida es igual o men
 public class Mono_Huir : Task //...Huye.
 {
     // Posición del brasero al que quiere huir.
-    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(40,40); //coordenadas provisionales
+    private readonly Vector2Int posicionBraseroEnemigo = Blackboard.brasero_IA;
 
     public override bool run()
     {
@@ -159,7 +159,7 @@ public class Mono_Huir : Task //...Huye.
 
 
 //------------------------------
-// CUMPLIR ÓRDENES DELA IA GENERAL
+// CUMPLIR ÓRDENES DE LA IA GENERAL
 //------------------------------
 
 public class Mono_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General y, si existe, la ejecuta.
@@ -174,7 +174,22 @@ public class Mono_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General
             if (pos_IA_general != null)
             {
                 Blackboard.BorrarBlackboard("objetivo_individual");
-                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, true);
+                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, pos_IA_general);
+                GoTo(pos_IA_general);
+                return true;
+            }
+        }
+        else if (Blackboard.TryLeerBlackboard("objetivo_" + unidad.Id, out pos_IA_general))
+        {
+            if (pos_IA_general != null)
+            {
+                if (pos_IA_general == unidad.Posicion)
+                {
+                    Debug.Log("He llegado al objetivo");
+                    Blackboard.BorrarBlackboard("objetivo_" + unidad.Id);
+                    return false;
+                }
+
                 GoTo(pos_IA_general);
                 return true;
             }
@@ -254,17 +269,17 @@ public class Mono_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General
 // AVANZAR HACIA EL BRASERO
 //------------------------------
 
-public class Mono_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
+public class Mono_AvanzarBrasero : Task
 {
-    private readonly Vector2Int posicionBrasero = new Vector2Int(4, 4);
-
     public override bool run()
     {
         if (unidad == null)
             return true;
 
+        Vector2Int destinoObjetivo = Blackboard.brasero_jugador + Vector2Int.right;
+
         //Si ya está en el brasero, no se mueve y devuelve true; así el secuenciador no explota. Estar en el brasero directamente será imposible cuando lo creemos, pero por ahora sirve.
-        if (unidad.Posicion == posicionBrasero)
+        if (unidad.Posicion == destinoObjetivo)
             return true;
 
         ControladorMovimiento controlador = unidad.controlador;
@@ -273,7 +288,7 @@ public class Mono_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
-            posicionBrasero,
+            destinoObjetivo,
             unidad,
             unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager
@@ -370,89 +385,6 @@ public class Mono_Atacar : Task
         return true;
     }
 }
-
-// public class MonoC_ComprobarEnemigosRango : Task
-// {
-//     private MonoC_Atacar nodoAtacar;
-
-//     public MonoC_ComprobarEnemigosRango(MonoC_Atacar nodoAtacar)
-//     {
-//         this.nodoAtacar = nodoAtacar;
-//     }
-
-//     public override bool run()
-//     {
-//         if (unidad == null || GameManager.gameManager == null || GameManager.gameManager.lista_unidades_jugador == null)
-//             return false;
-
-//         int alcance_atacante = unidad.ObtenerAlcance();
-
-//         Vector2Int[] direcciones = {
-//             Vector2Int.up,
-//             Vector2Int.down,
-//             Vector2Int.left,
-//             Vector2Int.right
-//         };
-
-//         List<Unidad> mejoresObjetivos = new List<Unidad>();
-
-//         // Evaluamos las 4 direcciones y nos quedamos con el cono que golpee a más enemigos
-//         foreach (Vector2Int dir in direcciones)
-//         {
-//             HashSet<Vector2Int> radio_ataque = ObtenerRango(unidad.Posicion, alcance_atacante, dir);
-//             List<Unidad> objetivosEnDireccion = new List<Unidad>();
-
-//             foreach (Unidad u in GameManager.gameManager.lista_unidades_jugador)
-//             {
-//                 if (u != null && radio_ataque.Contains(u.Posicion))
-//                 {
-//                     objetivosEnDireccion.Add(u);
-//                 }
-//             }
-
-//             if (objetivosEnDireccion.Count > mejoresObjetivos.Count)
-//             {
-//                 mejoresObjetivos = objetivosEnDireccion;
-//             }
-//         }
-
-//         if (mejoresObjetivos.Count > 0)
-//         {
-//             SetUnidadesAtacadas(mejoresObjetivos);
-//             return true;
-//         }
-
-//         return false; // no habia unidades en rango
-//     }
-
-//     private HashSet<Vector2Int> ObtenerRango(Vector2Int origen, int alcance, Vector2Int dir)
-//     {
-//         HashSet<Vector2Int> casillasValidas = new HashSet<Vector2Int>();
-//         Vector2Int perpendicular = new Vector2Int(dir.y, -dir.x);
-
-//         for (int distancia = 1; distancia <= alcance; distancia++)
-//         {
-//             int amplitud = distancia - 1;
-//             Vector2Int centroFila = origen + (dir * distancia);
-
-//             for (int lado = -amplitud; lado <= amplitud; lado++)
-//             {
-//                 Vector2Int pos = centroFila + (perpendicular * lado);
-//                 casillasValidas.Add(pos);
-//             }
-//         }
-
-//         return casillasValidas;
-//     }
-
-//     private void SetUnidadesAtacadas(List<Unidad> objetivos)
-//     {
-//         if (nodoAtacar != null)
-//         {
-//             nodoAtacar.unidades_atacadas = objetivos;
-//         }
-//     }
-// }
 
 public class Mono_ComprobarEnemigosRango : Task
 {

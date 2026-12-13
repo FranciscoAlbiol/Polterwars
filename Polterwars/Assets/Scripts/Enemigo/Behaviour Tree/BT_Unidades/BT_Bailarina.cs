@@ -81,7 +81,7 @@ public class Bailarina_ElegirHuir : Task //Secuencia de huida.
     }
 }
 
-public class Bailarina_ComprobarVidaBaja : Task //Comprueba si su vida es igual o menor al 20% de su vida m�xima.
+public class Bailarina_ComprobarVidaBaja : Task //Comprueba si su vida es igual o menor al 20% de su vida máxima.
 {
     public override bool run()
     {
@@ -100,7 +100,7 @@ public class Bailarina_ComprobarVidaBaja : Task //Comprueba si su vida es igual 
 public class Bailarina_Huir : Task //...Huye.
 {
     // Posición del brasero al que quiere huir.
-    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(40,40); //coordenadas provisionales
+    private readonly Vector2Int posicionBraseroEnemigo = Blackboard.brasero_IA;
 
     public override bool run()
     {
@@ -163,7 +163,7 @@ public class Bailarina_Huir : Task //...Huye.
 
 
 //------------------------------
-// CUMPLIR �RDENES DELA IA GENERAL
+// CUMPLIR ÓRDENES DE LA IA GENERAL
 //------------------------------
 
 public class Bailarina_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General y, si existe, la ejecuta.
@@ -178,7 +178,22 @@ public class Bailarina_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA Ge
             if (pos_IA_general != null)
             {
                 Blackboard.BorrarBlackboard("objetivo_individual");
-                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, true);
+                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, pos_IA_general);
+                GoTo(pos_IA_general);
+                return true;
+            }
+        }
+        else if (Blackboard.TryLeerBlackboard("objetivo_" + unidad.Id, out pos_IA_general))
+        {
+            if (pos_IA_general != null)
+            {
+                if (pos_IA_general == unidad.Posicion)
+                {
+                    Debug.Log("He llegado al objetivo");
+                    Blackboard.BorrarBlackboard("objetivo_" + unidad.Id);
+                    return false;
+                }
+
                 GoTo(pos_IA_general);
                 return true;
             }
@@ -257,16 +272,16 @@ public class Bailarina_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA Ge
 // AVANZAR HACIA EL BRASERO
 //------------------------------
 
-public class Bailarina_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
+public class Bailarina_AvanzarBrasero : Task
 {
-    private readonly Vector2Int posicionBrasero = new Vector2Int(4, 4);
-
     public override bool run()
     {
         if (unidad == null)
             return true;
 
-        if (unidad.Posicion == posicionBrasero)
+        Vector2Int destinoObjetivo = Blackboard.brasero_jugador + Vector2Int.right;
+
+        if (unidad.Posicion == destinoObjetivo)
             return true;
 
         ControladorMovimiento controlador = unidad.controlador;
@@ -275,7 +290,7 @@ public class Bailarina_AvanzarBrasero : Task //Por ahora he puesto que el braser
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
-            posicionBrasero,
+            destinoObjetivo,
             unidad,
             unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager
@@ -317,7 +332,7 @@ public class Bailarina_AvanzarBrasero : Task //Por ahora he puesto que el braser
 
         return true;
 
-        //Est� todo puesto a true porque si este bicho devuelve false entonces nunca har� la comprobaci�n de ataque despu�s. Solo da false si unidad es null.
+        //Está todo puesto a true porque si este bicho devuelve false entonces nunca hará la comprobación de ataque después. Solo da false si unidad es null.
     }
 }
 

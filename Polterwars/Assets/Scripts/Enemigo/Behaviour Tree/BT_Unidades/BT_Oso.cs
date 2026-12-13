@@ -61,7 +61,7 @@ public class Oso_ElegirPrioridad : Task
 //------------------------------
 
 //------------------------------
-// CUMPLIR �RDENES DELA IA GENERAL
+// CUMPLIR ÓRDENES DE LA IA GENERAL
 //------------------------------
 
 public class Oso_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General y, si existe, la ejecuta.
@@ -76,7 +76,22 @@ public class Oso_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General 
             if (pos_IA_general != null)
             {
                 Blackboard.BorrarBlackboard("objetivo_individual");
-                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, true);
+                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, pos_IA_general);
+                GoTo(pos_IA_general);
+                return true;
+            }
+        }
+        else if (Blackboard.TryLeerBlackboard("objetivo_" + unidad.Id, out pos_IA_general))
+        {
+            if (pos_IA_general != null)
+            {
+                if (pos_IA_general == unidad.Posicion)
+                {
+                    Debug.Log("He llegado al objetivo");
+                    Blackboard.BorrarBlackboard("objetivo_" + unidad.Id);
+                    return false;
+                }
+
                 GoTo(pos_IA_general);
                 return true;
             }
@@ -159,17 +174,17 @@ public class Oso_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General 
 // AVANZAR HACIA EL BRASERO
 //------------------------------
 
-public class Oso_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
+public class Oso_AvanzarBrasero : Task
 {
-    private readonly Vector2Int posicionBrasero = new Vector2Int(4,4);
-
     public override bool run()
     {
         if (unidad == null)
             return true;
 
-        //Si ya est� en el brasero, no se mueve y devuelve true; as� el secuenciador no explota. Estar en el brasero directamente ser� imposible cuando lo creemos, pero por ahora sirve.
-        if (unidad.Posicion == posicionBrasero)
+        Vector2Int destinoObjetivo = Blackboard.brasero_jugador + Vector2Int.right;
+
+        //Si ya está en el brasero, no se mueve y devuelve true; así el secuenciador no explota. Estar en el brasero directamente será imposible cuando lo creemos, pero por ahora sirve.
+        if (unidad.Posicion == destinoObjetivo)
             return true;
 
         ControladorMovimiento controlador = unidad.controlador;
@@ -178,7 +193,7 @@ public class Oso_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
-            posicionBrasero,
+            destinoObjetivo,
             unidad,
             unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager
@@ -220,7 +235,7 @@ public class Oso_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 
 
         return true;
 
-        //Est� todo puesto a true porque si este bicho devuelve false entonces nunca har� la comprobaci�n de ataque despu�s. Solo da false si unidad es null.
+        //Está todo puesto a true porque si este bicho devuelve false entonces nunca hará la comprobación de ataque después. Solo da false si unidad es null.
     }
 }
 

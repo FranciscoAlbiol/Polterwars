@@ -31,37 +31,6 @@ public class Peon_Behaviour_Tree : Task // raiz
 
         return nodoPrioridad.run();
     }
-//--------
-    // public override void add_hijos()
-    // {
-    //     // El orden IMPORTA: Se har� primero la de arriba, �ltimo la de abajo, etc.
-    //     hijos.Add(new Peon_ElegirAtacar());
-    //     hijos.Add(new Peon_ElegirPrioridad());
-    // }
-//--------- el mio
-    // public override bool run()
-    // {
-    //     foreach (Task c in hijos)
-    //     {
-    //         if (c.run())
-    //         {
-    //             return true;
-    //         }
-    //     }
-
-    //     return false;
-    // }
-//----------el que estaba
-    // public override bool run() // Lo he cambiado a una secuencia -> Decide a d�nde desplazarse y luego comprueba si hay alguien a quien atacar (y le ataca)
-    // {                          // Ya veremos si es mejor invertir el orden, igual s� lo es. Una secuencia sigue hasta que uno da false, si se a�aden m�s hijos pues sigue hasta que o se quede sin hijos o uno de false.
-    //     foreach (Task c in hijos)
-    //     {
-    //         if (!c.run())
-    //             return false;
-    //     }
-
-    //     return true;
-    // }
 }
 
 
@@ -113,7 +82,7 @@ public class Peon_ElegirHuir : Task //Secuencia de huida.
     }
 }
 
-public class Peon_ComprobarVidaBaja : Task //Comprueba si su vida es igual o menor al 20% de su vida m�xima.
+public class Peon_ComprobarVidaBaja : Task //Comprueba si su vida es igual o menor al 20% de su vida máxima.
 {
     public override bool run()
     {
@@ -132,7 +101,7 @@ public class Peon_ComprobarVidaBaja : Task //Comprueba si su vida es igual o men
 public class Peon_Huir : Task
 {
     // Posición del brasero al que quiere huir el peón.
-    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(40,40);
+    private readonly Vector2Int posicionBraseroEnemigo = Blackboard.brasero_IA;
 
     public override bool run()
     {
@@ -195,7 +164,7 @@ public class Peon_Huir : Task
 }
 
 //------------------------------
-// CUMPLIR �RDENES DELA IA GENERAL
+// CUMPLIR ÓRDENES DE LA IA GENERAL
 //------------------------------
 
 public class Peon_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General y, si existe, la ejecuta.
@@ -210,7 +179,22 @@ public class Peon_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General
             if (pos_IA_general != null)
             {
                 Blackboard.BorrarBlackboard("objetivo_individual");
-                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, true);
+                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, pos_IA_general);
+                GoTo(pos_IA_general);
+                return true;
+            }
+        }
+        else if (Blackboard.TryLeerBlackboard("objetivo_" + unidad.Id, out pos_IA_general))
+        {
+            if (pos_IA_general != null)
+            {
+                if (pos_IA_general == unidad.Posicion)
+                {
+                    Debug.Log("He llegado al objetivo");
+                    Blackboard.BorrarBlackboard("objetivo_" + unidad.Id);
+                    return false;
+                }
+
                 GoTo(pos_IA_general);
                 return true;
             }
@@ -293,17 +277,17 @@ public class Peon_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General
 // AVANZAR HACIA EL BRASERO
 //------------------------------
 
-public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
+public class Peon_AvanzarBrasero : Task
 {
-    private readonly Vector2Int posicionBrasero = new Vector2Int(4,4);
-
     public override bool run()
     {
         if (unidad == null)
             return true;
 
-        //Si ya est� en el brasero, no se mueve y devuelve true; as� el secuenciador no explota. Estar en el brasero directamente ser� imposible cuando lo creemos, pero por ahora sirve.
-        if (unidad.Posicion == posicionBrasero)
+        Vector2Int destinoObjetivo = Blackboard.brasero_jugador + Vector2Int.right;
+
+        //Si ya está en el brasero, no se mueve y devuelve true; así el secuenciador no explota. Estar en el brasero directamente será imposible cuando lo creemos, pero por ahora sirve.
+        if (unidad.Posicion == destinoObjetivo)
             return true;
 
         ControladorMovimiento controlador = unidad.controlador;
@@ -312,7 +296,7 @@ public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
-            posicionBrasero,
+            destinoObjetivo,
             unidad,
              unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager

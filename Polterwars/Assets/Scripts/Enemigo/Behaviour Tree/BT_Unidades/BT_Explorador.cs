@@ -100,7 +100,7 @@ public class Explorador_ComprobarVidaBaja : Task //Comprueba si su vida es igual
 public class Explorador_Huir : Task
 {
     // Posición del brasero al que quiere huir
-    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(40,40);
+    private readonly Vector2Int posicionBraseroEnemigo = Blackboard.brasero_IA;
 
     public override bool run()
     {
@@ -159,7 +159,7 @@ public class Explorador_Huir : Task
 }
 
 //------------------------------
-// CUMPLIR ÓRDENES DELA IA GENERAL
+// CUMPLIR ÓRDENES DE LA IA GENERAL
 //------------------------------
 
 public class Explorador_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General y, si existe, la ejecuta.
@@ -174,7 +174,22 @@ public class Explorador_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA G
             if (pos_IA_general != null)
             {
                 Blackboard.BorrarBlackboard("objetivo_individual");
-                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, true);
+                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, pos_IA_general);
+                GoTo(pos_IA_general);
+                return true;
+            }
+        }
+        else if (Blackboard.TryLeerBlackboard("objetivo_" + unidad.Id, out pos_IA_general))
+        {
+            if (pos_IA_general != null)
+            {
+                if (pos_IA_general == unidad.Posicion)
+                {
+                    Debug.Log("He llegado al objetivo");
+                    Blackboard.BorrarBlackboard("objetivo_" + unidad.Id);
+                    return false;
+                }
+
                 GoTo(pos_IA_general);
                 return true;
             }
@@ -260,8 +275,6 @@ public class Explorador_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA G
 
 public class Explorador_AvanzarNiebla : Task
 {
-    private readonly Vector2Int posicionBrasero = new Vector2Int(4, 4);
-
     public override bool run()
     {
         if (unidad == null)
@@ -323,11 +336,12 @@ public class Explorador_AvanzarNiebla : Task
 
     private Vector2Int BuscarCasillaNieblaMasCercana(Vector2Int origen)
     {
+        Vector2Int destinoBrasero = Blackboard.brasero_jugador + Vector2Int.right;
         NieblaManager nieblaManager = Object.FindFirstObjectByType<NieblaManager>();
         GridManager gridManager = Object.FindFirstObjectByType<GridManager>();
 
         if (nieblaManager == null || gridManager == null)
-            return posicionBrasero;
+            return destinoBrasero;
 
         Vector2Int mejorInexplorado = origen;
         float distMinInexplorado = float.MaxValue;
@@ -374,7 +388,7 @@ public class Explorador_AvanzarNiebla : Task
         if (hayMemoria) return mejorMemoria;
 
         // Si todo el mapa está 100% visible, vuelve al brasero por defecto
-        return posicionBrasero;
+        return destinoBrasero;
     }
 }
 
