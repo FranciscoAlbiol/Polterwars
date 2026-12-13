@@ -12,11 +12,13 @@ public class Unidad : MonoBehaviour
     }
 
     [SerializeField] private UnitType tipo;
+    [SerializeField] private string id;
     [SerializeField] private Vector2Int posicion;
     [SerializeField] private ListElement[] database_array;
     public bool seleccionada = false;
 
     public UnitType Tipo => tipo;
+    public string Id => id;
     public Vector2Int Posicion => posicion;
     public TurnType owner = TurnType.Player; //se inicializara como dios manda al crearlas en las fabricas
     public int PuntosMovimiento => ObtenerPuntosMovimiento();
@@ -71,6 +73,10 @@ public class Unidad : MonoBehaviour
     private void Start() {
         controlador = FindObjectOfType<ControladorMovimiento>();
         gridManager = FindObjectOfType<GridManager>();
+
+        id = tipo.ToString() + "_" + GameManager.gameManager.GetIDCount();
+        GameManager.gameManager.RaiseIDCount();
+        Debug.Log("Hello world, mi ID es: " + id);
 
     }
 
