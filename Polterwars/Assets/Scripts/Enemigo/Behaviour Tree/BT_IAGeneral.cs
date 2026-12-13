@@ -345,7 +345,6 @@ public class General_SeNecesitaUnidad : Task
             Blackboard.gestor_fabricas.fabricas == null ||
             Blackboard.gestor_unidades == null)
         {
-            Debug.Log("ein?");
             return false;
         }
 
