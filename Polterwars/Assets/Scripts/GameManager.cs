@@ -52,8 +52,14 @@ public class GameManager : MonoBehaviour
         print("JEUGO TERMINADO !!!!!");
         print("HA PERDIDO: " + loser);
 
-        SceneManager.LoadScene("PantallaFinal");
-        //Aqui seria donde ponermos una pantalla to guapa o algo (no tenemos tiempo)
+        if (loser == TurnType.Player)
+        {
+            SceneManager.LoadScene("PantallaFinalDerrota");
+        }
+        else if (loser == TurnType.AI)
+        {
+            SceneManager.LoadScene("PantallaFinal");
+        }
     }
 
     public int GetIDCount()
