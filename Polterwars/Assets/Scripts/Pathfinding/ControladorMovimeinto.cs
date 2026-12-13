@@ -259,7 +259,7 @@ public class ControladorMovimiento : MonoBehaviour
         panelAccionesUnidad.SetActive(true);
         Vector3 posicionPantalla = Camera.main.WorldToScreenPoint(unidadSeleccionada.transform.position);
 
-        posicionPantalla.x += 250;
+        posicionPantalla.x += 80;
         posicionPantalla.y += 50;
 
         panelAccionesUnidad.transform.position = posicionPantalla;
@@ -558,7 +558,7 @@ public class ControladorMovimiento : MonoBehaviour
             unidad.transform.position
         );
 
-        posicionPantalla.x += 250;
+        posicionPantalla.x += 80;
         posicionPantalla.y += 50;
 
         panelAccionesUnidad.transform.position = posicionPantalla;

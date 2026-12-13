@@ -132,7 +132,7 @@ public class Peon_ComprobarVidaBaja : Task //Comprueba si su vida es igual o men
 public class Peon_Huir : Task
 {
     // Posición del brasero al que quiere huir el peón.
-    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(30, 20);
+    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(40,40);
 
     public override bool run()
     {
@@ -294,7 +294,7 @@ public class Peon_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA General
 
 public class Peon_AvanzarBrasero : Task //Por ahora he puesto que el brasero sea 0,0 hasta que tengamos brasero.
 {
-    private readonly Vector2Int posicionBrasero = new Vector2Int(0, 0);
+    private readonly Vector2Int posicionBrasero = new Vector2Int(4,4);
 
     public override bool run()
     {

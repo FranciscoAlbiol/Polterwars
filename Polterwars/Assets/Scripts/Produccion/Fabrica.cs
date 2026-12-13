@@ -65,7 +65,12 @@ public class Fabrica : MonoBehaviour
             return;
         }
 
-        sprite.sprite = datos.imagen;
+        if (nuevoOwner == TurnType.Player)
+            sprite.sprite = datos.imagen;
+        else
+        {
+            sprite.sprite = datos.imagenIA;
+        }
         vida_actual = datos.vida_max;
         VidaCambiada?.Invoke(vida_actual, ObtenerVidaMax());
 

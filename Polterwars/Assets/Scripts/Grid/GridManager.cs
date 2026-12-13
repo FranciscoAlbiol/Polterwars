@@ -57,22 +57,34 @@ public class GridManager : MonoBehaviour
     }
 
     private void Generar_Refinerias() {
-        int random_number = Random.Range(1, 5);
+        Tipos_Material[] materialesRefineria =
+    {
+        Tipos_Material.Madera,
+        Tipos_Material.Hojalata,
+        Tipos_Material.Algodon
+    };
 
-        for(int i = 0; i <= random_number; i++) {
-            Tile tile = get_random_tile();
-            while(tile.terrainType != TerrainType.Suelo || tile.taken) {
-                tile = get_random_tile();
+        foreach (Tipos_Material material in materialesRefineria)
+        {
+            int cantidad = Random.Range(2, 9); // Entre 2 y 8 (el 9 es exclusivo)
+
+            for (int i = 0; i < cantidad; i++)
+            {
+                Tile tile = get_random_tile();
+                while (tile.terrainType != TerrainType.Suelo || tile.taken)
+                {
+                    tile = get_random_tile();
+                }
+
+                Vector2 posicion = new Vector2(
+                    tile.transform.position.x,
+                    tile.transform.position.y
+                );
+
+                tile.taken = true;
+                var spawnedRefineria = Instantiate(refineria_prefab, posicion, Quaternion.identity);
+                spawnedRefineria.GetComponent<Refineria>().Configurar(material);
             }
-
-            Vector2 posicion = new Vector2(
-                tile.transform.position.x,
-                tile.transform.position.y
-            );
-
-            tile.taken = true;
-            var spawnedRefineria = Instantiate(refineria_prefab, posicion, Quaternion.identity);
-            spawnedRefineria.GetComponent<Refineria>().Configurar(Tipos_Material.Algodon);
         }
 
     }

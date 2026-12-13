@@ -5,6 +5,7 @@ public class FabricaData : ScriptableObject
 {
     public TipoFabrica tipo;
     public Sprite imagen;
+    public Sprite imagenIA;
 
     [Header("Construccion")]
     public int coste_almas = 500;
