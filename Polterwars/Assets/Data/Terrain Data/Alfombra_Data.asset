@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Alfombra_Data
   m_EditorClassIdentifier: Assembly-CSharp::TerrainData
   tipo: 1
-  color_normal: {r: 1, g: 0.87551826, b: 0.13396227, a: 1}
-  color_offset: {r: 0.9169811, g: 0.69326705, b: 0.15744391, a: 1}
+  color_normal: {r: 0.7132075, g: 0.14398716, b: 0.51292646, a: 1}
+  color_offset: {r: 0.7137255, g: 0.14509805, b: 0.5137255, a: 1}

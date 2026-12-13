@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Suelo_Data
   m_EditorClassIdentifier: Assembly-CSharp::TerrainData
   tipo: 0
-  color_normal: {r: 0.7490196, g: 0.7137255, b: 0.61960787, a: 1}
-  color_offset: {r: 0.7490196, g: 0.7137255, b: 0.61960787, a: 1}
+  color_normal: {r: 0.6301887, g: 0.42210752, b: 0.47660497, a: 1}
+  color_offset: {r: 0.6313726, g: 0.42352942, b: 0.47843137, a: 1}
