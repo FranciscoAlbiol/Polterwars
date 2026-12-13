@@ -96,7 +96,7 @@ public class Aranya_ComprobarVidaBaja : Task //Comprueba si su vida es igual o m
 public class Aranya_Huir : Task
 {
     // Posición del brasero al que quiere huir la araña.
-    private readonly Vector2Int posicionBraseroEnemigo = new Vector2Int(40,40);
+    private readonly Vector2Int posicionBraseroEnemigo = Blackboard.brasero_IA;
 
     public override bool run()
     {
@@ -167,7 +167,15 @@ public class Aranya_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA Gener
             if (pos_IA_general != null)
             {
                 Blackboard.BorrarBlackboard("objetivo_individual");
-                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, true);
+                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, pos_IA_general);
+                GoTo(pos_IA_general);
+                return true;
+            }
+        }
+
+        else if (Blackboard.TryLeerBlackboard("objetivo_" + unidad.Id, out pos_IA_general)) {
+            if (pos_IA_general != null)
+            {
                 GoTo(pos_IA_general);
                 return true;
             }
@@ -252,16 +260,15 @@ public class Aranya_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA Gener
 
 public class Aranya_AvanzarBrasero : Task
 {
-    private readonly Vector2Int posicionBrasero = new Vector2Int(4, 4);
-
     public override bool run()
     {
-        Debug.Log("ARAÑA: Evaluando movimiento hacia el brasero.");
-
         if (unidad == null)
             return true;
 
-        if (unidad.Posicion == posicionBrasero)
+        Vector2Int destinoObjetivo = Blackboard.brasero_jugador + Vector2Int.right;
+        Debug.Log($"{unidad.Id} Evaluando movimiento hacia la casilla a la derecha del brasero: {destinoObjetivo}");
+
+        if (unidad.Posicion == destinoObjetivo)
             return true;
 
         ControladorMovimiento controlador = unidad.controlador;
@@ -270,16 +277,18 @@ public class Aranya_AvanzarBrasero : Task
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
-            posicionBrasero,
+            destinoObjetivo,
             unidad,
             unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager
         );
 
         if (camino == null || camino.Count < 2)
-            return true;
+        {
+            Debug.LogWarning($"{unidad.Id}: AvanzarBrasero sin camino válido hacia {destinoObjetivo}. caminoNull={camino == null}, count={camino?.Count ?? 0}, perfilAvanceNull={unidad.ObtenerDatos()?.perfilAvance == null}");
+            return false;
+        }
 
-        Vector2Int destino = unidad.Posicion;
         int pmRestantes = unidad.PuntosMovimiento;
         UnitData datos = unidad.ObtenerDatos();
         List<Vector2Int> caminoMovimiento = new List<Vector2Int>();
@@ -292,26 +301,31 @@ public class Aranya_AvanzarBrasero : Task
 
             NodoGrid nodo = gridDatos.ObtenerNodo(casilla);
             if (nodo == null || nodo.Ocupado)
+            {
+                Debug.LogError($"{unidad.Id}: Camino bloqueado en {casilla}. nodoNull={nodo == null}, ocupado={nodo?.Ocupado}");
                 break;
+            }
 
             int costePaso = CostesPM.ObtenerCoste(datos, nodo.Terreno);
             if (costePaso < 0 || costePaso > pmRestantes)
+            {
+                Debug.LogWarning($"{unidad.Id}: Sin PM o terreno inválido en {casilla}. coste={costePaso}, pmRestantes={pmRestantes}, terreno={nodo.Terreno}");
                 break;
+            }
 
             pmRestantes -= costePaso;
             caminoMovimiento.Add(casilla);
         }
 
+        Debug.Log("Longitud del camino: " + caminoMovimiento.Count);
+
         if (caminoMovimiento.Count <= 1)
-            return true;
+            return false;
 
         unidad.MoverA(caminoMovimiento);
-
         return true;
     }
-
 }
-
 //------------------------------
 // ATACAR
 //------------------------------

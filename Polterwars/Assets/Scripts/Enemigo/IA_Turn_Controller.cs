@@ -46,14 +46,7 @@ public class IA_Turn_Controller : MonoBehaviour
         behaviour_trees_database.Add(UnitType.Mono, mono_BT);
         behaviour_trees_database.Add(UnitType.Explorador, explorador_BT);
 
-        //DEBUG: Crear unidades enemigas
         Blackboard.lista_unidades_IA = new List<Unidad>();
-        /*Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Peon, new Vector2Int(5, 8), TurnType.AI));
-        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Aranya, new Vector2Int(20, 9), TurnType.AI));
-        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Oso, new Vector2Int(20, 16), TurnType.AI));
-        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Explorador, new Vector2Int(18, 16), TurnType.AI));
-        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Bailarina, new Vector2Int(20, 9), TurnType.AI));
-        Blackboard.lista_unidades_IA.Add(gestorUnidades.CrearUnidad(UnitType.Mono, new Vector2Int(20, 10), TurnType.AI));*/
 
         //Inicializar blackboard
         Blackboard.gestor_fabricas = gestorFabricas; //esto con que se lo de una vez vamos que chutamos
@@ -85,10 +78,12 @@ public class IA_Turn_Controller : MonoBehaviour
             if (brasero.equipo == TurnType.Player)
             {
                 Blackboard.brasero_jugador = pos;
+                Debug.Log("Posicion brasero jugador: " + pos);
             }
             else if (brasero.equipo == TurnType.AI)
             {
                 Blackboard.brasero_IA = pos;
+                Debug.Log("Posicion brasero IA: " + pos);
             }
         }
     }
@@ -107,18 +102,11 @@ public class IA_Turn_Controller : MonoBehaviour
         
         for (int repeticion = 0; repeticion < Blackboard.current_IA_turns; repeticion++)
         {
-            ResetUnits(); //Para poder volver a moverlas
+            ResetUnits();
 
             int index = 3;
             // Espera los segundos configurados en el Inspector
             yield return new WaitForSeconds(retardoTurnoIA);
-
-            Debug.Log("Unidades en la lista:");
-            foreach (Unidad u in Blackboard.lista_unidades_IA) {
-                if(u == null) continue;
-
-                Debug.Log(u.ObtenerTipo());
-            }
 
 
             //PRIMERO: vemos si hay una accion global que tenga que hacerse (crear unidades)
@@ -155,7 +143,6 @@ public class IA_Turn_Controller : MonoBehaviour
             int intentos = mezclados.Count - 1;
             while(u_elegida == null && intentos >= 0){
                 unidad_aleatoria = mezclados[intentos]; //elige una aleatoria de la lista de prioridades (asi hay un poco de movimiento)
-                Debug.Log("ESTADO: " + Blackboard.estado_actual + " Unidad elegida: " + unidad_aleatoria + " Intentos: " + intentos);
 
                 foreach (Unidad u in unidades_mezcladas) {
                     if(u == null) continue;
@@ -175,8 +162,12 @@ public class IA_Turn_Controller : MonoBehaviour
             if (u_elegida == null)
             {
                 Debug.Log("No se ha encontrado ninguna unidad de las prioridades actuales.");
+                Blackboard.EscribirBlackboard("crear_unidad", prioridades[Random.Range(0, prioridades.Count)]); //crea una de tipo aleatorio
+                new General_GestionProduccion().run();
                 continue;
             }
+
+            Debug.Log("ESTADO: " + Blackboard.estado_actual + " Unidad elegida: " + unidad_aleatoria + " Intentos: " + intentos);
 
             Task unit_task = behaviour_trees_database[unidad_aleatoria];
             unit_task.SetUnidad(u_elegida);
@@ -209,7 +200,8 @@ public class IA_Turn_Controller : MonoBehaviour
         arbol.EjecutarAtaque();
 
         // 2. Después ejecuta sus prioridades si todavía no ha movido.
-        if (unidad != null && !unidad.haMovido)
+        //if (unidad != null && !unidad.haMovido)
+        if (unidad != null)
         {
             arbol.EjecutarPrioridad();
 
@@ -220,8 +212,8 @@ public class IA_Turn_Controller : MonoBehaviour
             }
 
             // La unidad ya ha consumido su oportunidad de movimiento.
-            if (unidad != null)
-                unidad.haMovido = true;
+            //if (unidad != null)
+                //unidad.haMovido = true;
         }
 
         // 4. Si todavía no ha atacado, vuelve a intentarlo.

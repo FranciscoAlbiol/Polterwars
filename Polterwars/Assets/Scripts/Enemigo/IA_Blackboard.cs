@@ -39,6 +39,12 @@ public static class Blackboard
 
     public static bool TryLeerBlackboard<T>(string key, out T value)
     {
+        Debug.Log("Todo lo que hay en la BB:");
+        foreach (KeyValuePair<string, object> entry in database)
+        {
+            Debug.Log("BB Key: " + entry.Key + "Value: " + entry.Value);
+        }
+
         if (database != null && database.TryGetValue(key, out object raw) && raw is T typedValue)
         {
             value = typedValue;

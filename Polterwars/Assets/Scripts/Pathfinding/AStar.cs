@@ -3,16 +3,16 @@ using UnityEngine;
 
 public static class AStar
 {
-
     private const float PESO_TERRENO = 0.25f; // Ajustable (nunca 0)
     private const float PESO_TACTICO = 1f - PESO_TERRENO;
+
     public static List<Vector2Int> CalcularCamino(
         GridDatos grid,
         Vector2Int origen,
         Vector2Int destino,
         Unidad unidad,
-        CriterioTactico criterio,//nuevo
-        InfluenceMapManager influenceMap)//nuevo
+        CriterioTactico criterio,
+        InfluenceMapManager influenceMap)
     {
         List<Vector2Int> pendientes = new List<Vector2Int>();
         List<Vector2Int> visitados = new List<Vector2Int>();
@@ -21,11 +21,13 @@ public static class AStar
         Dictionary<Vector2Int, Vector2Int> padres = new Dictionary<Vector2Int, Vector2Int>();
 
         NodoGrid nodoDestino = grid.ObtenerNodo(destino);
+        bool esBraseroDestino = destino == Blackboard.brasero_jugador || destino == Blackboard.brasero_IA;
 
         if (nodoDestino == null ||
             CostesPM.ObtenerCoste(unidad.ObtenerDatos(), nodoDestino.Terreno) < 0 ||
-            nodoDestino.Ocupado)
+            (nodoDestino.Ocupado && !esBraseroDestino))
         {
+            Debug.Log("Devolviendo camino vacio");
             return new List<Vector2Int>();
         }
 
@@ -67,14 +69,12 @@ public static class AStar
                     vecino.Terreno
                 );
 
-                if (vecino.Ocupado)
+                if (vecino.Ocupado && !(esBraseroDestino && posicionVecina == destino))
                     costeMovimiento = -1;
 
                 if (costeMovimiento >= 0 &&
                     !visitados.Contains(posicionVecina))
                 {
-                    
-                    //coste tactico
                     float costeTactico = 0f;
 
                     if (criterio != CriterioTactico.Ninguno)
@@ -89,14 +89,13 @@ public static class AStar
                         );
                     }
 
-                    float costeTerreno = costeMovimiento / 3f; //normalizar terreno
+                    float costeTerreno = costeMovimiento / 3f;
 
                     float costeCasilla =
                         PESO_TERRENO * costeTerreno +
-                        PESO_TACTICO * costeTactico; //multiplicar por pesos
+                        PESO_TACTICO * costeTactico;
 
                     float nuevoCoste = costes[actual] + costeCasilla;
-                    //coste tactico
 
                     if (!costes.ContainsKey(posicionVecina) ||
                         nuevoCoste < costes[posicionVecina])
@@ -113,20 +112,21 @@ public static class AStar
             }
         }
 
+        Debug.LogWarning($"AStar (CriterioTactico): sin ruta desde {origen} hasta {destino}. Visitados: {visitados.Count}");
         return new List<Vector2Int>();
     }
 
     private static float CalcularHeuristica(
-    Vector2Int actual,
-    Vector2Int destino)
+        Vector2Int actual,
+        Vector2Int destino)
     {
         return ((
             Mathf.Abs(actual.x - destino.x) +
             Mathf.Abs(actual.y - destino.y)
-        ) / 3f) * PESO_TERRENO; // Escala igual que el coste mínimo real de una casilla
+        ) / 3f) * PESO_TERRENO;
     }
 
-private static List<Vector2Int> ReconstruirCamino(
+    private static List<Vector2Int> ReconstruirCamino(
         Dictionary<Vector2Int, Vector2Int> padres,
         Vector2Int origen,
         Vector2Int destino)
@@ -153,7 +153,7 @@ private static List<Vector2Int> ReconstruirCamino(
         Vector2Int origen,
         Vector2Int destino,
         Unidad unidad,
-        PerfilTactico perfil,//recibe el perfil
+        PerfilTactico perfil,
         InfluenceMapManager influenceMap)
     {
         List<Vector2Int> pendientes = new List<Vector2Int>();
@@ -163,15 +163,16 @@ private static List<Vector2Int> ReconstruirCamino(
         Dictionary<Vector2Int, Vector2Int> padres = new Dictionary<Vector2Int, Vector2Int>();
 
         NodoGrid nodoDestino = grid.ObtenerNodo(destino);
+        bool esBraseroDestino = destino == Blackboard.brasero_jugador || destino == Blackboard.brasero_IA;
 
         if (nodoDestino == null ||
             CostesPM.ObtenerCoste(unidad.ObtenerDatos(), nodoDestino.Terreno) < 0 ||
-            nodoDestino.Ocupado)
+            (nodoDestino.Ocupado && !esBraseroDestino))
         {
+            Debug.Log("Devolviendo camino vacio 2");
             return new List<Vector2Int>();
         }
 
-        // Aseguramos que pesoTerreno nunca sea 0 (mínimo 0.05f)
         float pesoTerreno = Mathf.Clamp(perfil.pesoTerreno, 0.05f, 1f);
         float pesoTactico = 1f - pesoTerreno;
 
@@ -213,7 +214,7 @@ private static List<Vector2Int> ReconstruirCamino(
                     vecino.Terreno
                 );
 
-                if (vecino.Ocupado)
+                if (vecino.Ocupado && !(esBraseroDestino && posicionVecina == destino))
                     costeMovimiento = -1;
 
                 if (costeMovimiento >= 0 &&
@@ -251,6 +252,7 @@ private static List<Vector2Int> ReconstruirCamino(
             }
         }
 
+        Debug.LogWarning($"Me he salido 2 camino: sin ruta desde {origen} hasta {destino}. Visitados: {visitados.Count}");
         return new List<Vector2Int>();
     }
 

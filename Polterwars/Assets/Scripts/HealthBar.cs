@@ -49,7 +49,7 @@ public class HealthBar : MonoBehaviour
     {
         barraVida.maxValue = vidaMaxima;
         barraVida.value = Mathf.Clamp(vidaActual, 0, vidaMaxima);
-        Debug.Log("HEALTHBAR: Actualizando vida: " + vidaActual + "/" + vidaMaxima);
+        //Debug.Log("HEALTHBAR: Actualizando vida: " + vidaActual + "/" + vidaMaxima);
     }
 
     public void MostrarPorHover(bool mostrar)

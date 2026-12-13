@@ -72,7 +72,6 @@ public class Unidad : MonoBehaviour
 
     private void Start() {
         controlador = FindObjectOfType<ControladorMovimiento>();
-        print(controlador);
         gridManager = FindObjectOfType<GridManager>();
 
         id = tipo.ToString() + "_" + GameManager.gameManager.GetIDCount();
@@ -125,7 +124,7 @@ public class Unidad : MonoBehaviour
 
     public void MoverA(Vector2Int nuevaPosicion)
     {
-        
+        Debug.Log("De camino a: " + nuevaPosicion);
         Vector2Int posicionAnterior = posicion;
 
         gridManager.Liberar_Posicion(posicionAnterior);

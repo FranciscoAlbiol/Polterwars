@@ -95,7 +95,7 @@ public class ControladorMovimiento : MonoBehaviour
 
     private void AlHacerClickEnCasilla(Tile tile)
     {
-        print("Seleccionando casilla");
+        //print("Seleccionando casilla");
 
         if (turnManager.IsAITurn() || movimientoEnCurso)
             return;
@@ -425,7 +425,7 @@ public class ControladorMovimiento : MonoBehaviour
     {
         panelConstruccion.SetActive(false);
 
-        print("Probando construccion");
+        //print("Probando construccion");
         if (tile == null || tile.taken)
             return;
 
