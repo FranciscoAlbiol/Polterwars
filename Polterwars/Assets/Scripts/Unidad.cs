@@ -136,6 +136,14 @@ public class Unidad : MonoBehaviour
             0
         );
 
+        ControladorMovimiento controlador = FindObjectOfType<ControladorMovimiento>();
+        GridDatos gridDatos = controlador.ObtenerDatosGrid();
+
+        bool puedeTomar = gridDatos.Puede_Tomar_Refineria(
+            nuevaPosicion,
+            owner
+        );
+
         AlMoverse?.Invoke(this);
     }
 

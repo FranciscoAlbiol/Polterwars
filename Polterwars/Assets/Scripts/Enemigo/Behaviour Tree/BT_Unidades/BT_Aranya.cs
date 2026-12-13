@@ -176,6 +176,13 @@ public class Aranya_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA Gener
         else if (Blackboard.TryLeerBlackboard("objetivo_" + unidad.Id, out pos_IA_general)) {
             if (pos_IA_general != null)
             {
+                if(pos_IA_general == unidad.Posicion) {
+                    Debug.Log("He llegado al objetivo");
+                    Blackboard.BorrarBlackboard("objetivo_" + unidad.Id);
+                    return false;
+                }
+                
+
                 GoTo(pos_IA_general);
                 return true;
             }
