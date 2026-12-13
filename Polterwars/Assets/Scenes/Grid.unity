@@ -1752,8 +1752,8 @@ Camera:
   m_GameObject: {fileID: 787485713}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.046187244, g: 0.0473031, b: 0.04905659, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -2207,9 +2207,13 @@ MonoBehaviour:
   gridManager: {fileID: 1377928868}
   nieblaManager: {fileID: 912027652}
   usarNieblaEnMapa: 1
-  mostrarMapaUnidades: 0
-  mostrarMapaFabricas: 0
-  mostrarMapaRecursos: 0
+  mostrarMapaUnidades: 1
+  mostrarMapaFabricas: 1
+  mostrarMapaRecursos: 1
+  maxUnitInfluenceRef: 5
+  maxFactoryInfluenceRef: 4
+  maxNeutralRefineryRef: 5
+  maxOwnedRefineryRef: 2
 --- !u!114 &880689755
 MonoBehaviour:
   m_ObjectHideFlags: 0

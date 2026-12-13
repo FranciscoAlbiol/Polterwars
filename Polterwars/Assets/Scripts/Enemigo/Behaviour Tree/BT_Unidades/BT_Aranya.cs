@@ -10,7 +10,7 @@ public class Aranya_Behaviour_Tree : Task
         hijos.Add(new Aranya_ElegirPrioridad());
     }
 
-        public override bool run()
+    public override bool run()
     {
         foreach (Task c in hijos)
         {
@@ -39,13 +39,10 @@ public class Aranya_ElegirPrioridad : Task
     {
         foreach (Task c in hijos)
         {
-            Debug.Log("ARAÑA: Comprobando prioridad: " + c.GetType().Name);
             if (c.run())
             {
-                Debug.Log("ARAÑA: Prioridad seleccionada: " + c.GetType().Name);
                 return true;
             }
-            Debug.Log("ARAÑA: No puede ejecutar: " + c.GetType().Name);
         }
         return false;
     }
@@ -105,29 +102,31 @@ public class Aranya_Huir : Task
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioAccion = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            unidad.PuntosMovimiento
-        );
+        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
+        //     gridDatos,
+        //     unidad.Posicion,
+        //     unidad,
+        //     unidad.PuntosMovimiento
+        // );
 
-        if (radioAccion == null)
-            return false;
+        // if (radioAccion == null)
+        //     return false;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
             posicionBraseroEnemigo,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+            unidad.ObtenerDatos().perfilHuida, 
             controlador.influenceMapManager
         );
 
         if (camino == null || camino.Count < 2)
             return false;
 
-        Vector2Int destino = unidad.Posicion;
+        List<Vector2Int> caminoMovimiento = new List<Vector2Int>();
+        caminoMovimiento.Add(unidad.Posicion);
+
         int pmRestantes = unidad.PuntosMovimiento;
         UnitData datos = unidad.ObtenerDatos();
 
@@ -145,15 +144,13 @@ public class Aranya_Huir : Task
                 break;
 
             pmRestantes -= costePaso;
-            destino = casilla;
+            caminoMovimiento.Add(casilla);
         }
 
-        if (destino == unidad.Posicion)
+        if (caminoMovimiento.Count <= 1)
             return false;
 
-        Debug.Log("ARAÑA: Huyendo hacia el brasero: " + destino);
-
-        unidad.MoverA(destino);
+        unidad.MoverA(caminoMovimiento);
 
         return true;
     }
@@ -246,6 +243,13 @@ public class Aranya_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA Gener
     }
 }
 
+//------------------------------
+// TAREAS A LAS QUE RESPONDE DESDE LA IA GENERAL (Lista de tareas que la Ia general puede pedirle)
+//------------------------------
+
+//------------------------------
+// AVANZAR HACIA EL BRASERO
+//------------------------------
 
 public class Aranya_AvanzarBrasero : Task
 {
@@ -264,22 +268,22 @@ public class Aranya_AvanzarBrasero : Task
         ControladorMovimiento controlador = unidad.controlador;
         GridDatos gridDatos = controlador.ObtenerDatosGrid();
 
-        RadioAccion radioAccion = Dijkstra.CalcularRadio(
-            gridDatos,
-            unidad.Posicion,
-            unidad,
-            unidad.PuntosMovimiento
-        );
+        // RadioAccion radioAccion = Dijkstra.CalcularRadio(
+        //     gridDatos,
+        //     unidad.Posicion,
+        //     unidad,
+        //     unidad.PuntosMovimiento
+        // );
 
-        if (radioAccion == null)
-            return true;
+        // if (radioAccion == null)
+        //     return true;
 
         List<Vector2Int> camino = AStar.CalcularCamino(
             gridDatos,
             unidad.Posicion,
             posicionBrasero,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+            unidad.ObtenerDatos().perfilAvance,
             controlador.influenceMapManager
         );
 
@@ -289,6 +293,8 @@ public class Aranya_AvanzarBrasero : Task
         Vector2Int destino = unidad.Posicion;
         int pmRestantes = unidad.PuntosMovimiento;
         UnitData datos = unidad.ObtenerDatos();
+        List<Vector2Int> caminoMovimiento = new List<Vector2Int>();
+        caminoMovimiento.Add(unidad.Posicion);
 
         foreach (Vector2Int casilla in camino)
         {
@@ -304,18 +310,22 @@ public class Aranya_AvanzarBrasero : Task
                 break;
 
             pmRestantes -= costePaso;
-            destino = casilla;
+            caminoMovimiento.Add(casilla);
         }
 
-        if (destino == unidad.Posicion)
+        if (caminoMovimiento.Count <= 1)
             return true;
 
-        unidad.MoverA(destino);
+        unidad.MoverA(caminoMovimiento);
 
         return true;
     }
 
 }
+
+//------------------------------
+// ATACAR
+//------------------------------
 
 public class Aranya_Atacar : Task
 {
@@ -326,7 +336,6 @@ public class Aranya_Atacar : Task
     {
         if (unidad == null)
         {
-            Debug.LogError("ARAÑA: No hay araña para atacar.");
             return false;
         }
 
@@ -335,9 +344,8 @@ public class Aranya_Atacar : Task
         // Si el objetivo es una unidad
         if (unidad_atacada != null)
         {
-            Debug.Log("ARAÑA: Atacando unidad.");
             unidad_atacada.PerderVida(ataque);
-
+            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu) unidad.PerderVida(ataque);
             unidad_atacada = null;
             return true;
         }
@@ -345,14 +353,11 @@ public class Aranya_Atacar : Task
         // Si el objetivo es una fábrica
         if (fabrica_atacada != null)
         {
-            Debug.Log("ARAÑA: Atacando fábrica.");
             fabrica_atacada.PerderVida(ataque);
 
             fabrica_atacada = null;
             return true;
         }
-
-        Debug.LogError("ARAÑA: No hay objetivo para atacar.");
         return false;
     }
 }
@@ -392,7 +397,6 @@ public class Aranya_ComprobarEnemigosRango : Task
                     nodoAtacar.unidad_atacada = u;
                     nodoAtacar.fabrica_atacada = null;
 
-                    Debug.Log("ARAÑA: Unidad enemiga encontrada en rango.");
                     return true;
                 }
             }
@@ -417,7 +421,6 @@ public class Aranya_ComprobarEnemigosRango : Task
                     nodoAtacar.unidad_atacada = null;
                     nodoAtacar.fabrica_atacada = f;
 
-                    Debug.Log("ARAÑA: Fábrica enemiga encontrada en rango.");
                     return true;
                 }
             }
@@ -442,7 +445,6 @@ public class Aranya_ComprobarEnemigosRango : Task
                     nodoAtacar.unidad_atacada = null;
                     nodoAtacar.fabrica_atacada = braseroEnemigo.FabricaBrasero;
 
-                    Debug.Log("ARAÑA: ¡Brasero enemigo encontrado en rango!");
                     return true;
                 }
             }

@@ -10,6 +10,8 @@ public enum Estados_IAGeneral { //siendo que es un arbol a lo mejor ni nos hace 
 
 public static class Blackboard
 {
+    public static int current_IA_turns;
+
     //MANAGERS
     public static Materials_Manager mat_manager;
     public static GestorFabricas gestor_fabricas;
@@ -23,6 +25,9 @@ public static class Blackboard
     public static Dictionary<string, object> database = new Dictionary<string, object>();
     public static List<Unidad> lista_unidades_IA = new List<Unidad>();
     public static Estados_IAGeneral estado_actual = Estados_IAGeneral.Economia;
+
+    public static Vector2Int brasero_IA;
+    public static Vector2Int brasero_jugador;
 
 
     //--------------------------------------------------------------

@@ -108,6 +108,16 @@ public class ControladorMovimiento : MonoBehaviour
             return;
         }
 
+        // Si estamos atacando y pulsamos una casilla vacía,
+        // cancelamos el modo de ataque y recuperamos el panel.
+        if (modoActual == ModoAccion.Atacar)
+        {
+            modoActual = ModoAccion.Ninguno;
+            panelAccionesUnidad.SetActive(true);
+            ActualizarBotonesAccion();
+            return;
+        }
+
         if (modoActual != ModoAccion.Mover)
             return;
 
@@ -160,9 +170,11 @@ public class ControladorMovimiento : MonoBehaviour
         // El movimiento ha terminado.
         unidad.haMovido = true;
 
-        ActualizarBotonesAccion();
-
         modoActual = ModoAccion.Ninguno;
+
+        panelAccionesUnidad.SetActive(true);
+
+        ActualizarBotonesAccion();
 
         LimpiarResaltados();
 
@@ -214,8 +226,11 @@ public class ControladorMovimiento : MonoBehaviour
                 {
                     unidadDeLaOrden.haAtacado = true;
 
-                    ActualizarBotonesAccion();
+                    panelAccionesUnidad.SetActive(true);
+
                     modoActual = ModoAccion.Ninguno;
+
+                    ActualizarBotonesAccion();
                 }
             }
 
@@ -244,7 +259,7 @@ public class ControladorMovimiento : MonoBehaviour
         panelAccionesUnidad.SetActive(true);
         Vector3 posicionPantalla = Camera.main.WorldToScreenPoint(unidadSeleccionada.transform.position);
 
-        posicionPantalla.x += 150;
+        posicionPantalla.x += 250;
         posicionPantalla.y += 50;
 
         panelAccionesUnidad.transform.position = posicionPantalla;
@@ -293,6 +308,8 @@ public class ControladorMovimiento : MonoBehaviour
             unidadDeLaOrden.haAtacado = false;
             unidadDeLaOrden.seleccionada = false;
         }
+        
+       
 
         if (unidadSeleccionada != null)
             unidadSeleccionada.AlMoverse -= ActualizarPosicionPanel;
@@ -317,6 +334,11 @@ public class ControladorMovimiento : MonoBehaviour
 
             int ataque_unidad = unidad_atacante.ObtenerAtaque();
             unidad_atacada.PerderVida(ataque_unidad);
+            if (unidad_atacada.ObtenerTipo() == UnitType.Vudu && unidad_atacada.owner != TurnType.Player)
+            {
+                Debug.Log("FUNCIONA LOL");
+                unidad_atacante.PerderVida(ataque_unidad);
+            }
 
             return true;
         }
@@ -482,6 +504,10 @@ public class ControladorMovimiento : MonoBehaviour
 
         modoActual = ModoAccion.Mover;
 
+        // Ocultar el panel mientras elegimos dónde mover.
+        panelAccionesUnidad.SetActive(false);
+
+
         Debug.Log("Modo MOVER activado");
     }
 
@@ -497,6 +523,10 @@ public class ControladorMovimiento : MonoBehaviour
             IniciarOrden();
 
         modoActual = ModoAccion.Atacar;
+
+        // Ocultar el panel mientras elegimos a quién atacar.
+        panelAccionesUnidad.SetActive(false);
+
 
         Debug.Log("Modo ATACAR activado");
     }
@@ -528,7 +558,7 @@ public class ControladorMovimiento : MonoBehaviour
             unidad.transform.position
         );
 
-        posicionPantalla.x += 150;
+        posicionPantalla.x += 250;
         posicionPantalla.y += 50;
 
         panelAccionesUnidad.transform.position = posicionPantalla;
@@ -558,8 +588,11 @@ public class ControladorMovimiento : MonoBehaviour
         {
             unidadDeLaOrden.haAtacado = true;
 
-            ActualizarBotonesAccion();
+            panelAccionesUnidad.SetActive(true);
+
             modoActual = ModoAccion.Ninguno;
+
+            ActualizarBotonesAccion();
         }
     }
 
@@ -588,5 +621,17 @@ public class ControladorMovimiento : MonoBehaviour
             Mathf.Abs(atacante.Posicion.y - objetivo.posicion.y);
 
         return distancia <= atacante.ObtenerAlcance();
+    }
+
+    public void ComprobarMuerteUnidad(Unidad unidad)
+    {
+        if (unidad == unidadSeleccionada)
+        {
+            DeseleccionarUnidad(unidad);
+            unidadSeleccionada = null;
+            unidadDeLaOrden = null;
+            ordenEnCurso = false;
+            modoActual = ModoAccion.Ninguno;
+        }
     }
 }

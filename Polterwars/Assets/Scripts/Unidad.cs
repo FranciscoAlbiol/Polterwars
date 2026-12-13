@@ -72,6 +72,7 @@ public class Unidad : MonoBehaviour
 
     private void Start() {
         controlador = FindObjectOfType<ControladorMovimiento>();
+        print(controlador);
         gridManager = FindObjectOfType<GridManager>();
 
         id = tipo.ToString() + "_" + GameManager.gameManager.GetIDCount();
@@ -258,6 +259,12 @@ public class Unidad : MonoBehaviour
 
         
         if(vida_actual <= 0){
+            // Avisar al controlador antes de destruir la unidad
+            if (controlador != null)
+            {
+                controlador.ComprobarMuerteUnidad(this);
+            }
+
             GameManager.gameManager.remove_from_player_list(this);
 
             // Obtener el gestor antes de destruir la unidad
