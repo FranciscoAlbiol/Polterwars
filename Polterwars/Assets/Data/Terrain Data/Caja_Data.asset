@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Caja_Data
   m_EditorClassIdentifier: Assembly-CSharp::TerrainData
   tipo: 3
-  color_normal: {r: 0.5019608, g: 0.4, b: 0.37254903, a: 1}
-  color_offset: {r: 0.5019608, g: 0.4, b: 0.37254903, a: 1}
+  color_normal: {r: 0.5169811, g: 0.34237805, b: 0.38849965, a: 1}
+  color_offset: {r: 0.5176471, g: 0.34509805, b: 0.39215687, a: 1}

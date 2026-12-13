@@ -2309,6 +2309,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   gameOver: 0
+  troopIDcount: 0
   lista_unidades_jugador: []
 --- !u!1 &892157073
 GameObject:
@@ -2492,7 +2493,7 @@ MonoBehaviour:
   gridManager: {fileID: 1377928868}
   factorDecaimiento: 0.55
   confianzaMinima: 0.1
-  perspectivaActual: 2
+  perspectivaActual: 0
 --- !u!1 &913378506
 GameObject:
   m_ObjectHideFlags: 0
