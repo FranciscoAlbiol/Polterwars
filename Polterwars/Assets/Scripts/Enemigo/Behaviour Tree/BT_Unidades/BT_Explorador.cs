@@ -132,7 +132,7 @@ public class Explorador_Huir : Task
             unidad.Posicion,
             posicionBraseroEnemigo,
             unidad,
-            CriterioTactico.EvitarEnemigos,
+             unidad.ObtenerDatos().perfilHuida,
             controlador.influenceMapManager
         );
 
