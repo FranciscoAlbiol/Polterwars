@@ -220,9 +220,6 @@ public class General_SeNecesitaFabrica : Task
 
 public class General_ConstruirFabrica : Task
 {
-    private const int RADIO_BUSQUEDA = 5;
-    private const int MAX_INTENTOS_ALEATORIOS = 25;
-
     public override bool run()
     {
         if (Blackboard.gestor_fabricas == null || Blackboard.grid_manager == null)
@@ -244,7 +241,7 @@ public class General_ConstruirFabrica : Task
             {
                 Debug.Log($"IA construyó fábrica: {tipoFabrica} en {tileObjetivo}");
                 Blackboard.current_IA_turns--;
-                new General_CrearUnidad().run(); //intento crear otra unidad
+                new General_CrearUnidad().run(); // intento crear otra unidad
                 return true;
             }
         }
@@ -256,34 +253,55 @@ public class General_ConstruirFabrica : Task
     {
         tileCoords = default;
 
-        if (Blackboard.brasero_IA == null)
+        if (Blackboard.grid_manager == null || Blackboard.influence_map == null)
             return false;
 
-        Vector2Int centro = Blackboard.brasero_IA;
-        HashSet<Vector2Int> probadas = new HashSet<Vector2Int>();
-
-        for (int i = 0; i < MAX_INTENTOS_ALEATORIOS; i++)
+        PerfilTactico perfilConstruccion = new PerfilTactico
         {
-            int dx = Random.Range(-RADIO_BUSQUEDA, RADIO_BUSQUEDA + 1);
-            int dy = Random.Range(-RADIO_BUSQUEDA, RADIO_BUSQUEDA + 1);
+            pesoTerreno = 0.5f,
+            pesoBraseroAliado = -0.5f,     // Mantiene las fábricas cerca/en tu zona del brasero propio
+            pesoRefineriasLibres = -0.4f,  // Prefiere zonas cercanas a recursos libres
+            pesoEnemigos = 0.9f,           // Muy lejos de enemigos
+            pesoTension = 0.6f,            // Lejos de zonas disputadas
+            pesoFabricasAliadas = 0.4f     // Separadas entre sí para no bloquear spawns
+        };
 
-            if (dx == 0 && dy == 0)
-                continue;
+        float mejorUtilidad = float.NegativeInfinity;
+        bool encontrada = false;
 
-            Vector2Int candidata = new Vector2Int(centro.x + dx, centro.y + dy);
-            if (!probadas.Add(candidata))
-                continue;
-
-            // Si Blackboard.grid_manager.GetTile acepta Vector2, pásale (Vector2)candidata
-            Tile tile = Blackboard.grid_manager.GetTile(candidata);
-            if (EsTileValidaParaFabrica(tile))
+        // Ajusta width / height o GetTile según la API exacta de tu GridManager
+        for (int x = 0; x < Blackboard.grid_manager.width; x++)
+        {
+            for (int y = 0; y < Blackboard.grid_manager.height; y++)
             {
-                tileCoords = candidata;
-                return true;
+                Vector2Int candidata = new Vector2Int(x, y);
+                Tile tile = Blackboard.grid_manager.GetTile(candidata);
+
+                if (!EsTileValidaParaFabrica(tile))
+                    continue;
+
+                // Comprobamos también que la casilla derecha (spawn de unidades) esté libre
+                Tile tileSpawn = Blackboard.grid_manager.GetTile(candidata + Vector2Int.right);
+                if (tileSpawn == null || tileSpawn.taken || tileSpawn.terrainType == TerrainType.Caja)
+                    continue;
+
+                float utilidad = TacticalEvaluator.EvaluarUtilidadCasilla(
+                    tile,
+                    TurnType.AI,
+                    perfilConstruccion,
+                    Blackboard.influence_map
+                );
+
+                if (utilidad > mejorUtilidad)
+                {
+                    mejorUtilidad = utilidad;
+                    tileCoords = candidata;
+                    encontrada = true;
+                }
             }
         }
 
-        return false;
+        return encontrada;
     }
 
     private bool EsTileValidaParaFabrica(Tile tile)
@@ -335,7 +353,6 @@ public class General_ConstruirFabrica : Task
         return false;
     }
 }
-
 
 public class General_SeNecesitaUnidad : Task
 {
