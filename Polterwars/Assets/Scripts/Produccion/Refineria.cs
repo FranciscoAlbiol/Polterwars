@@ -80,7 +80,31 @@ public class Refineria : MonoBehaviour
     public void tomar_refineria(TurnType new_owner) {
         owner = new_owner;
         tomada = true;
+        ActualizarSpriteOwner();
         AlTomarRefineria?.Invoke(this);
+    }
+
+    private void ActualizarSpriteOwner()
+    {
+        if (datos == null) return;
+        if (sprite == null) sprite = GetComponent<SpriteRenderer>();
+
+        switch (owner)
+        {
+            case TurnType.Player: 
+                if (datos.spriteJugador != null)
+                    sprite.sprite = datos.spriteJugador;
+                break;
+
+            case TurnType.AI: 
+                if (datos.spriteIA != null)
+                    sprite.sprite = datos.spriteIA;
+                break;
+
+            default:
+                sprite.sprite = datos.sprite;
+                break;
+        }
     }
 
     // Update is called once per frame
@@ -91,7 +115,7 @@ public class Refineria : MonoBehaviour
 
     public void crear_materiales() {
         if(tomada)
-            mat_manager.dar_materiales(10, material, owner);
+            mat_manager.dar_materiales(100, material, owner);
     }
 
 }

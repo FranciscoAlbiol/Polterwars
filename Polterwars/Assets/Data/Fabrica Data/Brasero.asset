@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Brasero
   m_EditorClassIdentifier: Assembly-CSharp::FabricaData
   tipo: 3
-  imagen: {fileID: -9216111821556044611, guid: d91f012427534d044908bdb9ea81fd4e, type: 3}
+  imagen: {fileID: -8821156172707413068, guid: d0febca1877acec4294c899cac587f1d, type: 3}
+  imagenIA: {fileID: 7576748688650028806, guid: d0febca1877acec4294c899cac587f1d, type: 3}
   coste_almas: 0
   coste_material: 0
   material: 3

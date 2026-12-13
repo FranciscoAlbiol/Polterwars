@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FabricaData
   tipo: 2
   imagen: {fileID: 5446607858661299465, guid: d91f012427534d044908bdb9ea81fd4e, type: 3}
+  imagenIA: {fileID: -1379813989646915986, guid: d91f012427534d044908bdb9ea81fd4e, type: 3}
   coste_almas: 500
   coste_material: 100
   material: 2

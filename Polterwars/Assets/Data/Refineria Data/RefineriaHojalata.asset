@@ -14,4 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RefineriaData
   material: 1
   vida: 1
-  sprite: {fileID: -2743878862002536092, guid: d91f012427534d044908bdb9ea81fd4e, type: 3}
+  sprite: {fileID: 6755590653042636808, guid: d91f012427534d044908bdb9ea81fd4e, type: 3}
+  spriteJugador: {fileID: -2743878862002536092, guid: d91f012427534d044908bdb9ea81fd4e, type: 3}
+  spriteIA: {fileID: -844687066563375920, guid: d91f012427534d044908bdb9ea81fd4e, type: 3}
