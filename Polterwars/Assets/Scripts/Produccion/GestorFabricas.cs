@@ -44,11 +44,11 @@ public class GestorFabricas : MonoBehaviour
 
     private void Start() //Fábrica de la IA para probar
     {
-        CrearFabrica(
+        /*CrearFabrica(
             TipoFabrica.RelojAveriado,
             new Vector2Int(25, 15),
             TurnType.AI
-        );
+        );*/
     }
 
     private bool PuedeConstruirFabrica(TipoFabrica tipo, TurnType duenyo)
