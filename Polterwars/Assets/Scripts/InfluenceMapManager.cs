@@ -108,6 +108,7 @@ public class InfluenceMapManager : MonoBehaviour
 
             playerBrasero[tile] = 0f;
             AIBrasero[tile] = 0f;
+
             playerFactoryInfluence[tile] = 0f;
             aiFactoryInfluence[tile] = 0f;
 
@@ -115,6 +116,7 @@ public class InfluenceMapManager : MonoBehaviour
             playerRefineryInfluence[tile] = 0f;
             aiRefineryInfluence[tile] = 0f;
         }
+        
         AplicarVisibilidadBasePermanente(tiles);
         // Obtener las unidades actuales
         units = new List<Unidad>(
@@ -824,6 +826,7 @@ public class InfluenceMapManager : MonoBehaviour
                 targetMap[tile] = Mathf.Max(targetMap[tile], value);
             }
         }
+
     }
 
     public float GetPlayerBraseroValue(Tile tile)
