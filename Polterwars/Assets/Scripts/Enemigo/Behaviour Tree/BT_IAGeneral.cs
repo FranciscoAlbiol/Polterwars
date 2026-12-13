@@ -112,12 +112,26 @@ public class General_ComprobarMateriales : Task //Comprueba si hay algun materia
 
 public class General_BuscarRefinerias : Task
 {
+    private const float PESO_DISTANCIA = 1.0f;
+    private const float PESO_TACTICO = 0.35f;
+
     public override bool run()
     {
+        if (Blackboard.grid_manager == null || Blackboard.grid_manager.refinerias == null)
+            return false;
+
         bool tieneMaterialObjetivo = Blackboard.TryLeerBlackboard("material_objetivo", out Tipos_Material materialObjetivo);
 
+        PerfilTactico perfilRefineria = new PerfilTactico
+        {
+            pesoTerreno = 0.5f,
+            pesoEnemigos = 0.9f,          // + evita zonas con influencia enemiga
+            pesoTension = 0.5f,           // + evita frentes de combate
+            pesoRefineriasLibres = -0.3f  // - atrae hacia refinerías sin equipo
+        };
+
         Refineria mejorRefineria = null;
-        float mejorDistancia = float.MaxValue;
+        float mejorPuntuacion = float.NegativeInfinity;
 
         foreach (var refineria in Blackboard.grid_manager.refinerias)
         {
@@ -131,9 +145,20 @@ public class General_BuscarRefinerias : Task
                 continue;
 
             float distUnidadMasCercana = DistanciaAUnidadIAMasCercana(refineria.transform.position);
-            if (distUnidadMasCercana < mejorDistancia)
+            if (float.IsInfinity(distUnidadMasCercana) || distUnidadMasCercana == float.MaxValue)
+                continue;
+
+            // 1. Distancia (factor principal): cercano -> ~1, lejano -> tiende a 0
+            float puntuacionDistancia = 1f / (1f + distUnidadMasCercana);
+
+            // 2. Influencia enemiga / evaluación táctica en la casilla de la refinería
+            float puntuacionTactica = EvaluarTacticaRefineria(refineria, perfilRefineria);
+
+            float puntuacionTotal = (PESO_DISTANCIA * puntuacionDistancia) + (PESO_TACTICO * puntuacionTactica);
+
+            if (puntuacionTotal > mejorPuntuacion)
             {
-                mejorDistancia = distUnidadMasCercana;
+                mejorPuntuacion = puntuacionTotal;
                 mejorRefineria = refineria;
             }
         }
@@ -141,22 +166,42 @@ public class General_BuscarRefinerias : Task
         if (mejorRefineria == null)
             return false;
 
-        /*OrdenUnidad orden = new OrdenUnidad
-        {
-            tipo = TipoOrdenUnidad.IrAObjetivo,
-            posicion_objetivo = new Vector2Int((int)mejorRefineria.transform.position.x, (int)mejorRefineria.transform.position.y),
-            prioridad = 1,
-            cancelablePorDefensa = true
-        };*/
+        Vector2Int objetivoCoords = new Vector2Int(
+            Mathf.RoundToInt(mejorRefineria.transform.position.x),
+            Mathf.RoundToInt(mejorRefineria.transform.position.y)
+        );
 
-
-
-        Blackboard.EscribirBlackboard("objetivo_individual",  new Vector2Int((int)mejorRefineria.transform.position.x, (int)mejorRefineria.transform.position.y));
+        Blackboard.EscribirBlackboard("objetivo_individual", objetivoCoords);
         return true;
+    }
+
+    private float EvaluarTacticaRefineria(Refineria refineria, PerfilTactico perfil)
+    {
+        if (Blackboard.influence_map == null)
+            return 0f;
+
+        Vector2Int coords = new Vector2Int(
+            Mathf.RoundToInt(refineria.transform.position.x),
+            Mathf.RoundToInt(refineria.transform.position.y)
+        );
+
+        Tile tile = Blackboard.grid_manager.GetTile(coords);
+        if (tile == null)
+            return 0f;
+
+        return TacticalEvaluator.EvaluarUtilidadCasilla(
+            tile,
+            TurnType.AI,
+            perfil,
+            Blackboard.influence_map
+        );
     }
 
     private float DistanciaAUnidadIAMasCercana(Vector3 posicionRefineria)
     {
+        if (Blackboard.lista_unidades_IA == null)
+            return float.MaxValue;
+
         float menorDist = float.MaxValue;
 
         foreach (Unidad unidad in Blackboard.lista_unidades_IA)
