@@ -43,7 +43,7 @@ public class Brasero : MonoBehaviour
     }
 
     public void dar_almas() {
-        mat_manager.dar_materiales(100, Tipos_Material.Almas, equipo);
+        //mat_manager.dar_materiales(100, Tipos_Material.Almas, equipo);
     }
 
     // private void setRadioAtaque() {

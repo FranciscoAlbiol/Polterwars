@@ -2277,6 +2277,7 @@ MonoBehaviour:
   ia_turn: {fileID: 1479673373}
   nieblaManager: {fileID: 912027652}
   influenceMapManager: {fileID: 880689754}
+  materials_Manager: {fileID: 2031862012}
   currentTurn: 1
   currentRound: 1
   playerActionsPerTurn: 3
@@ -2499,7 +2500,7 @@ MonoBehaviour:
   gridManager: {fileID: 1377928868}
   factorDecaimiento: 0.55
   confianzaMinima: 0.1
-  perspectivaActual: 0
+  perspectivaActual: 2
 --- !u!1 &913378506
 GameObject:
   m_ObjectHideFlags: 0

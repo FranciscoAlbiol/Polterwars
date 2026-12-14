@@ -90,7 +90,7 @@ public class Materials_Manager : MonoBehaviour
 
         if (jugador == TurnType.Player){
             materiales_jugador[material] -= cantidad;
-            print("Material quitado a jugador. Tiene " + materiales_jugador[material]);
+            print(material.ToString() + " - Material quitado a jugador. Ahora tiene " + materiales_jugador[material]);
             material_texto[material].text = materiales_jugador[material].ToString();
         }
         else if (jugador == TurnType.AI)

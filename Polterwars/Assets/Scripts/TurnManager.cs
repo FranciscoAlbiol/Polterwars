@@ -21,6 +21,7 @@ public class TurnManager : MonoBehaviour
     [SerializeField] private IA_Turn_Controller ia_turn;
     [SerializeField] private NieblaManager nieblaManager;
     [SerializeField] private InfluenceMapManager influenceMapManager;
+    [SerializeField] private Materials_Manager materials_Manager;
 
     [Header("Turn Settings")]
     [SerializeField] private TurnType currentTurn = TurnType.Player;
@@ -80,7 +81,7 @@ public class TurnManager : MonoBehaviour
                 refineria.crear_materiales();
             }
 
-            grid_manager.brasero_jugador.dar_almas();
+            materials_Manager.dar_materiales(100, Tipos_Material.Almas, TurnType.Player);
 
             remainingPlayerActions = playerActionsPerTurn;
             textMeshPro.text = "Acciones disponibles: "

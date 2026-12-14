@@ -125,9 +125,11 @@ public class IA_Turn_Controller : MonoBehaviour
             //  * DEFENSA:  Oso / Mono / Bailarina
 
             List<UnitType> prioridades = ObtenerPrioridadesUnidades(Blackboard.estado_actual);
+            Debug.Log("[1] Número de unidades en lista de prioridad de IA: " + prioridades.Count);
 
             //SEGUNDO (Y MEDIO): Si no hay unidades en la lista, nos la puto megasopla, creamos una unidad
-            if(Blackboard.lista_unidades_IA.Count <= 0) {
+            if (Blackboard.lista_unidades_IA.Count <= 0) {
+                Debug.Log("[2] Número de unidades en lista de prioridad de IA: " + prioridades.Count);
                 Blackboard.EscribirBlackboard("crear_unidad", prioridades[Random.Range(0, prioridades.Count)]); //crea una de tipo aleatorio
                 new General_CrearUnidad().run();
                 continue;
@@ -162,6 +164,7 @@ public class IA_Turn_Controller : MonoBehaviour
             if (u_elegida == null)
             {
                 Debug.Log("No se ha encontrado ninguna unidad de las prioridades actuales.");
+                Debug.Log("[3] Número de unidades en lista de prioridad de IA: " + prioridades.Count);
                 Blackboard.EscribirBlackboard("crear_unidad", prioridades[Random.Range(0, prioridades.Count)]); //crea una de tipo aleatorio
                 new General_GestionProduccion().run();
                 continue;

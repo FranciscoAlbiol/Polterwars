@@ -45,7 +45,7 @@ MonoBehaviour:
   ataque: 4
   visibilidad: 4
   vida_max: 6
-  coste_almas: 0
+  coste_almas: 100
   costes_materiales: []
   coste_por_terreno_array:
   - tipo: 0
