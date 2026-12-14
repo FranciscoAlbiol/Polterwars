@@ -116,6 +116,7 @@ public class IA_Turn_Controller : MonoBehaviour
                 Blackboard.BorrarBlackboard("accion_global");
                 
                 Blackboard.EscribirBlackboard("crear_unidad", accion_global);
+                print("Vamos a crear la unidad: " + accion_global);
                 new General_CrearUnidad().run();
                 
             }

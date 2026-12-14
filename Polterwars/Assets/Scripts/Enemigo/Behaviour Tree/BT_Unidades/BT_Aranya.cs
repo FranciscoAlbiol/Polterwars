@@ -162,18 +162,7 @@ public class Aranya_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA Gener
         Task tarea_IA_general;
         Vector2Int pos_IA_general;
 
-        if (Blackboard.TryLeerBlackboard("objetivo_individual", out pos_IA_general))
-        {
-            if (pos_IA_general != null)
-            {
-                Blackboard.BorrarBlackboard("objetivo_individual");
-                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, pos_IA_general);
-                GoTo(pos_IA_general);
-                return true;
-            }
-        }
-
-        else if (Blackboard.TryLeerBlackboard("objetivo_" + unidad.Id, out pos_IA_general)) {
+        if (Blackboard.TryLeerBlackboard("objetivo_" + unidad.Id, out pos_IA_general)) {
             if (pos_IA_general != null)
             {
                 if(pos_IA_general == unidad.Posicion) {
@@ -188,6 +177,24 @@ public class Aranya_EjecutarOrdenIA : Task //Lee de la Blackboard de la IA Gener
             }
         }
 
+        if (Blackboard.TryLeerBlackboard("objetivo_individual", out pos_IA_general))
+        {
+            if (pos_IA_general != null)
+            {
+                Blackboard.BorrarBlackboard("objetivo_individual");
+                Blackboard.EscribirBlackboard("objetivo_" + unidad.Id, pos_IA_general);
+                GoTo(pos_IA_general);
+                return true;
+            }
+        }
+
+        if (Blackboard.TryLeerBlackboard("objetivo_general", out pos_IA_general)){
+            if (pos_IA_general != null)
+                {
+                    GoTo(pos_IA_general);
+                    return true;
+                }
+        }
         return false;
     }
 

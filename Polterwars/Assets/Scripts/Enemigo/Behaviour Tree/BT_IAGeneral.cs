@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System.Linq;
 
 
 public class IAGeneral_Behaviour_Tree : Task // raiz
@@ -233,7 +234,8 @@ public class General_GestionProduccion : Task
 
     public override bool run()
     {
-        if (Blackboard.lista_unidades_IA != null && Blackboard.lista_unidades_IA.Count > 2)
+        bool suficiente_economia = Blackboard.lista_unidades_IA.Count > 2 && Blackboard.estado_actual == Estados_IAGeneral.Economia;
+        if (Blackboard.lista_unidades_IA != null && suficiente_economia)
             return false;
 
         foreach (Task c in hijos)
@@ -414,8 +416,9 @@ public class General_SeNecesitaUnidad : Task
         }
 
         List<UnitType> prioridades = ObtenerPrioridadesUnidades(Blackboard.estado_actual);
+        List<UnitType> mezclados = prioridades.OrderBy(_ => Random.value).ToList();
 
-        foreach (UnitType tipoDeseado in prioridades)
+        foreach (UnitType tipoDeseado in mezclados)
         {
             if (SePuedeFabricarUnidad(tipoDeseado))
             {
@@ -497,18 +500,19 @@ public class General_CrearUnidad : Task
         
         if (Blackboard.TryLeerBlackboard("crear_unidad", out UnitType u))
         {
-            Blackboard.BorrarBlackboard("crear_unidad");
             if (IntentarCrearEnFabricaCompatible(u))
             {
+                Blackboard.BorrarBlackboard("crear_unidad");
                 Blackboard.current_IA_turns--;
                 return true;
             }
         }
 
         List<UnitType> prioridades = ObtenerPrioridadesUnidades(Blackboard.estado_actual);
+        List<UnitType> mezclados = prioridades.OrderBy(_ => Random.value).ToList();
 
         // 1. Intentar crear según la prioridad del estado actual
-        foreach (UnitType tipoDeseado in prioridades)
+        foreach (UnitType tipoDeseado in mezclados)
         {
             if (IntentarCrearEnFabricaCompatible(tipoDeseado)){
                 Blackboard.current_IA_turns--;
@@ -516,7 +520,7 @@ public class General_CrearUnidad : Task
             }
         }
 
-        // 2. Fallback: intentar crear un Peon si ninguna de las anteriores pudo hacerse
+        // 2. Intentar crear un Peon si ninguna de las anteriores pudo hacerse
         //return IntentarCrearEnFabricaCompatible(UnitType.Peon);
         return false;
     }
@@ -612,7 +616,7 @@ public class General_PonerBraseroObjetivo : Task
     {
         Debug.Log("Atacad brasero");
         Blackboard.PonerEstado(Estados_IAGeneral.Ataque);
-        Blackboard.EscribirBlackboard("objetivo_general", Blackboard.brasero_IA); //de momento el brasero enemigo esta en el 0,0, luego habra que cambiarlo a donde toque
+        Blackboard.EscribirBlackboard("objetivo_general", Blackboard.brasero_jugador); 
         return true;
     }
 }
@@ -658,7 +662,6 @@ public class General_ComprobarEstadoBrasero : Task //Raiz de DEFENSA
         }
 
         Blackboard.PonerEstado(Estados_IAGeneral.Defensa);
-        Debug.Log("WE'RE FUCKING UNDER ATTACK");
 
         foreach (Task c in hijos)
         {
@@ -680,6 +683,19 @@ public class General_VolverABrasero : Task
     public override bool run()
     {
         Debug.Log("Defended brasero");
+
+        Vector2Int objetivoCoords = new Vector2Int(
+            Mathf.RoundToInt(Blackboard.brasero_IA.x + Random.Range(-1, 1)),
+            Mathf.RoundToInt(Blackboard.brasero_IA.y + Random.Range(-1, 0))
+        );
+
+        while(objetivoCoords == Blackboard.brasero_IA) {
+            objetivoCoords = new Vector2Int(
+                Mathf.RoundToInt(Blackboard.brasero_IA.x + Random.Range(-1, 1)),
+                Mathf.RoundToInt(Blackboard.brasero_IA.y + Random.Range(-1, 0))
+            );
+        }
+
         Blackboard.EscribirBlackboard("objetivo_general", Blackboard.brasero_IA); //de momento el brasero enemigo esta en el 30,20, luego habra que cambiarlo a donde toque
         return true;
     }
