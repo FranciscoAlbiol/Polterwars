@@ -97,6 +97,7 @@ public class IA_Turn_Controller : MonoBehaviour
     // Aquí ocurre la espera y luego se ejecuta tu lógica original
     private IEnumerator MakeActionWithDelay()
     {
+        mat_manager.dar_materiales(300, Tipos_Material.Almas, TurnType.AI); //almas al inicio de su turno
         yield return new WaitForSeconds(retardoTurnoIA);
         general_BT.run(); //primero, miramos la situacion
         

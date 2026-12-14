@@ -15,7 +15,7 @@ public class Materials_Manager : MonoBehaviour
     private Dictionary<Tipos_Material, TextMeshProUGUI> material_texto;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    void Awake()
     {
         Inicializar_Listas();
     }
@@ -41,23 +41,25 @@ public class Materials_Manager : MonoBehaviour
         materiales_jugador.Add(Tipos_Material.Almas, 0); dar_materiales(1000, Tipos_Material.Almas, TurnType.Player);
 
         materiales_IA = new Dictionary<Tipos_Material, int>();
-        materiales_IA.Add(Tipos_Material.Madera, 1000);
-        materiales_IA.Add(Tipos_Material.Hojalata, 1000);
-        materiales_IA.Add(Tipos_Material.Algodon, 1000);
-        materiales_IA.Add(Tipos_Material.Almas, 1000);
+        materiales_IA.Add(Tipos_Material.Madera, 0);   dar_materiales(1000, Tipos_Material.Madera, TurnType.AI);
+        materiales_IA.Add(Tipos_Material.Hojalata, 0); dar_materiales(1000, Tipos_Material.Hojalata, TurnType.AI);
+        materiales_IA.Add(Tipos_Material.Algodon, 0);  dar_materiales(1000, Tipos_Material.Algodon, TurnType.AI);
+        materiales_IA.Add(Tipos_Material.Almas, 0); dar_materiales(1000, Tipos_Material.Almas, TurnType.AI);
+
         
     }
 
     public void dar_materiales(int cantidad, Tipos_Material material, TurnType jugador) {
         if(jugador == TurnType.Player) {
             materiales_jugador[material] += cantidad;
-            print("Material añadido a jugador\n Tiene " + materiales_jugador[material]);
+            print("Material añadido a jugador. Tiene " + materiales_jugador[material] + material);
 
             
                 material_texto[material].text = materiales_jugador[material].ToString();
             
         }
         else {
+            print("Material añadido a IA. Tiene " + materiales_jugador[material] + material);
             materiales_IA[material] += cantidad;
         }
     }
@@ -93,7 +95,9 @@ public class Materials_Manager : MonoBehaviour
             print(material.ToString() + " - Material quitado a jugador. Ahora tiene " + materiales_jugador[material]);
             material_texto[material].text = materiales_jugador[material].ToString();
         }
-        else if (jugador == TurnType.AI)
+        else if (jugador == TurnType.AI){
             materiales_IA[material] -= cantidad;
+             print(material.ToString() + " - Material quitado a IA. Ahora tiene " + materiales_jugador[material]);
+        }
     }
 }

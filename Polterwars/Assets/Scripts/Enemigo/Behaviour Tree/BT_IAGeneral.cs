@@ -233,6 +233,9 @@ public class General_GestionProduccion : Task
 
     public override bool run()
     {
+        if (Blackboard.lista_unidades_IA != null && Blackboard.lista_unidades_IA.Count > 2)
+            return false;
+
         foreach (Task c in hijos)
         {
             if (c.run())
