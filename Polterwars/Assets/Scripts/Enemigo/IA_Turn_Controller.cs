@@ -166,7 +166,9 @@ public class IA_Turn_Controller : MonoBehaviour
                 Debug.Log("No se ha encontrado ninguna unidad de las prioridades actuales.");
                 Debug.Log("[3] Número de unidades en lista de prioridad de IA: " + prioridades.Count);
                 Blackboard.EscribirBlackboard("crear_unidad", prioridades[Random.Range(0, prioridades.Count)]); //crea una de tipo aleatorio
-                new General_GestionProduccion().run();
+                General_GestionProduccion prod_aux = new General_GestionProduccion();
+                prod_aux.create_node();
+                prod_aux.run();
                 continue;
             }
 
