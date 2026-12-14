@@ -39,7 +39,7 @@ public class ControladorProduccion : MonoBehaviour
 
         //ACTIVAR / DESACTIVAR BOTONES
         botonPeon.gameObject.SetActive(fabrica.Tipo == TipoFabrica.Brasero);
-        botonBarco.gameObject.SetActive(fabrica.Tipo == TipoFabrica.Brasero);
+        //botonBarco.gameObject.SetActive(fabrica.Tipo == TipoFabrica.Brasero);
 
         botonHombrecito.gameObject.SetActive(fabrica.Tipo == TipoFabrica.RelojAveriado);
         botonArana.gameObject.SetActive(fabrica.Tipo == TipoFabrica.RelojAveriado);

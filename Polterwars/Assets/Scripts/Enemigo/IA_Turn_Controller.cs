@@ -138,7 +138,7 @@ public class IA_Turn_Controller : MonoBehaviour
             Unidad u_elegida = null;
             UnitType unidad_aleatoria = default;
 
-            //Estaria bien mezclarla para que no elija siempre a la misma unidad
+            //Mezcla para que no elija ni el mismo tipo ni la misma unidad en cada turno
             List<UnitType> mezclados = prioridades.OrderBy(_ => Random.value).ToList();
             List<Unidad> unidades_mezcladas = Blackboard.lista_unidades_IA.OrderBy(_ => Random.value).ToList();
 
